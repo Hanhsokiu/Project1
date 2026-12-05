@@ -127,25 +127,86 @@ export function studentItem(
   };
 }
 
-export async function apiAll<T>(url: string): Promise<T[]> {
-  const rows: T[] = [];
-  let page = 1;
-  for (;;) {
-    const response = await apiData<ApiPage<T> | T[]>(
+/** Rows per page: the API accepts up to 500; an older API that still caps
+ * pages at 100 answers 400, and the list is then read 100 rows at a time. */
+const API_PAGE_SIZE = 500;
+const LEGACY_PAGE_SIZE = 100;
+/** Pages requested at the same time per list. Small enough for the backend's
+ * shared database pool, large enough that long lists no longer wait for one
+ * page round trip after another. */
+const PARALLEL_PAGES = 4;
+
+function pageUrl(url: string, page: number, pageSize: number) {
+  return `${url}${url.includes("?") ? "&" : "?"}page=${page}&pageSize=${pageSize}&limit=${pageSize}`;
+}
+
+async function firstPage<T>(url: string) {
+  try {
+    const value = await apiData<ApiPage<T> | T[]>(
       "GET",
-      `${url}${url.includes("?") ? "&" : "?"}page=${page}&pageSize=100&limit=100`,
+      pageUrl(url, 1, API_PAGE_SIZE),
     );
-    if (Array.isArray(response)) return response;
-    const items = response.items ?? response.data ?? [];
+    return { value, pageSize: API_PAGE_SIZE };
+  } catch (error) {
+    if ((error as { status?: number }).status !== 400) throw error;
+    const value = await apiData<ApiPage<T> | T[]>(
+      "GET",
+      pageUrl(url, 1, LEGACY_PAGE_SIZE),
+    );
+    return { value, pageSize: LEGACY_PAGE_SIZE };
+  }
+}
+
+/** Reads every page of a list. The first page tells how many pages exist; the
+ * remaining pages are then requested a few at a time instead of one by one,
+ * and rows keep the server's order. */
+export async function apiAll<T>(url: string): Promise<T[]> {
+  const { value: first, pageSize } = await firstPage<T>(url);
+  if (Array.isArray(first)) return first;
+  const rows: T[] = [...(first.items ?? first.data ?? [])];
+  if (!rows.length || rows.length >= first.total) return rows;
+  const lastPage =
+    first.totalPages ?? Math.ceil(first.total / Math.max(rows.length, 1));
+  let page = 2;
+  while (page <= lastPage) {
+    const batch: number[] = [];
+    for (; page <= lastPage && batch.length < PARALLEL_PAGES; page++)
+      batch.push(page);
+    const results = await Promise.all(
+      batch.map((p) => apiData<ApiPage<T>>("GET", pageUrl(url, p, pageSize))),
+    );
+    for (const result of results) {
+      const items = result.items ?? result.data ?? [];
+      if (!items.length) return rows;
+      rows.push(...items);
+      if (rows.length >= result.total) return rows;
+    }
+  }
+  // Rows were added while reading: continue page by page, as before.
+  for (;;) {
+    const result = await apiData<ApiPage<T>>(
+      "GET",
+      pageUrl(url, page, pageSize),
+    );
+    const items = result.items ?? result.data ?? [];
     rows.push(...items);
     if (
       !items.length ||
-      rows.length >= response.total ||
-      (response.totalPages && page >= response.totalPages)
+      rows.length >= result.total ||
+      (result.totalPages && page >= result.totalPages)
     )
       return rows;
     page++;
   }
+}
+
+/** Only the newest 100 rows of a list (servers sort newest first). */
+export async function apiFirstPage<T>(url: string): Promise<T[]> {
+  const first = await apiData<ApiPage<T> | T[]>(
+    "GET",
+    pageUrl(url, 1, LEGACY_PAGE_SIZE),
+  );
+  return Array.isArray(first) ? first : (first.items ?? first.data ?? []);
 }
 export function getStep1Resources() {
   return actionResources?.token === getAccessToken()
@@ -479,8 +540,18 @@ export async function hydrateStep1Snapshot(
     }
   };
   const auditTask = async () => {
-    if (plan.audits && getApiUser()?.permissions?.includes("audit:read"))
-      value.audits = await apiAll<DemoDb["audits"][number]>("/audit-logs");
+    if (!plan.audits || !getApiUser()?.permissions?.includes("audit:read"))
+      return;
+    // The home page shows only the newest activity, and only to admins; the
+    // full history (often thousands of rows) is read on the audit log page.
+    if (scope === "dashboard") {
+      if (getApiUser()?.roles.includes("ADMIN"))
+        value.audits = await apiFirstPage<DemoDb["audits"][number]>(
+          "/audit-logs",
+        );
+      return;
+    }
+    value.audits = await apiAll<DemoDb["audits"][number]>("/audit-logs");
   };
   await Promise.all([registrationTask(), workflowTask(), auditTask()]);
   if (getAccessToken() !== token)

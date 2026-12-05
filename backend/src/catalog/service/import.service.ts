@@ -7,7 +7,10 @@ import {
 } from "@nestjs/common";
 import { createHash } from "crypto";
 import type { ImportJob } from "@prisma/client";
-import { ImportRepository } from "../repository/import.repository";
+import {
+  IMPORT_TRANSACTION_TIMEOUT_MS,
+  ImportRepository,
+} from "../repository/import.repository";
 import { ImportFileParser } from "./import-file.parser";
 import {
   ImportRowValidator,
@@ -20,6 +23,8 @@ import type {
   StudentImportRow,
 } from "../dto/catalog.dto";
 type ImportContext = Awaited<ReturnType<ImportRepository["context"]>>;
+/** Đợt đã kết thúc không còn "hiệu lực" nên không cần cảnh báo sinh viên đang thuộc đợt đó. */
+const FINISHED_TERMS = new Set(["COMPLETED", "CANCELLED"]);
 function validationContext(context: ImportContext): ImportValidationContext {
   const term = context.term!;
   return {
@@ -33,7 +38,24 @@ function validationContext(context: ImportContext): ImportValidationContext {
       studentCode: s.studentCode,
       trainingSystemId: s.trainingSystemId,
       userId: s.userId,
-      inTerm: s.termStudents.length > 0,
+      inTerm: s.termStudents.some((t) => t.termId === term.id),
+      otherTerms: s.termStudents
+        .filter((t) => t.termId !== term.id && !FINISHED_TERMS.has(t.term.status))
+        .map((t) => ({
+          code: t.term.code,
+          name: t.term.name,
+          status: t.term.status,
+        })),
+      profile: {
+        fullName: s.fullName,
+        className: s.className,
+        majorName: s.majorName,
+        cohort: s.cohort,
+        gpa: Number(s.gpa),
+        academicEligible: s.academicEligible,
+        phone: s.phone,
+        email: s.user?.email ?? null,
+      },
     })),
     accounts: context.accounts,
   };
@@ -66,6 +88,8 @@ export function jobDto<
       job.status === "VALIDATED" && rows.some((r) => !r.errors.length),
   };
 }
+const emailsOf = (rows: StudentImportRow[]) =>
+  rows.flatMap((r) => (r.values.email ? [r.values.email] : []));
 @Injectable()
 export class ImportService {
   constructor(private readonly repo: ImportRepository) {}
@@ -84,7 +108,7 @@ export class ImportService {
     const context = await this.repo.context(
       termId,
       preliminary.map((r) => r.values.studentCode),
-      preliminary.flatMap((r) => (r.values.email ? [r.values.email] : [])),
+      emailsOf(preliminary),
     );
     ImportConfirmationValidator.term(context.term);
     const target = context.term!.trainingSystem!;
@@ -110,8 +134,32 @@ export class ImportService {
       throw new NotFoundException("Không tìm thấy công việc import");
     return jobDto(job);
   }
-  async confirm(id: string, mode: ConfirmMode, actorId: string) {
+  /**
+   * Kiểm tra lại dữ liệu hiện tại và áp lựa chọn của Khoa cho các dòng có cảnh
+   * báo (bỏ qua/cập nhật sinh viên đã có, bỏ qua/nhập sinh viên đang ở đợt khác).
+   */
+  private resolveRows(
+    originalRows: StudentImportRow[],
+    context: ImportContext,
+    mode: ConfirmMode,
+    options: ReturnType<typeof ImportConfirmationValidator.options>,
+  ) {
+    ImportConfirmationValidator.term(context.term);
+    const rows = ImportConfirmationValidator.resolve(
+      ImportRowValidator.validate(originalRows, validationContext(context)),
+      options,
+    );
+    ImportConfirmationValidator.rows(rows, mode);
+    return rows;
+  }
+  async confirm(
+    id: string,
+    mode: ConfirmMode,
+    actorId: string,
+    rawOptions?: unknown,
+  ) {
     ImportConfirmationValidator.mode(mode);
+    const options = ImportConfirmationValidator.options(rawOptions);
     const current = await this.repo.job(id);
     if (!current || current.type !== "STUDENT")
       throw new NotFoundException("Không tìm thấy công việc import");
@@ -121,38 +169,64 @@ export class ImportService {
     const originalRows = current.rows as unknown as StudentImportRow[];
     if (!Array.isArray(originalRows))
       throw new UnprocessableEntityException("Dữ liệu xem trước không hợp lệ");
-    const result = await this.repo.serializable(async (tx) => {
-      const job = await tx.job(id);
-      if (!job) throw new NotFoundException("Không tìm thấy công việc import");
-      if (job.confirmedAt) return job;
-      if (job.status !== "VALIDATED" || !job.termId)
-        throw new ConflictException("Trạng thái công việc đã thay đổi");
-      const context = await tx.context(
-        job.termId,
+    // Bước chuẩn bị nằm NGOÀI giao dịch: báo lỗi sớm (đợt đã khóa, chế độ STRICT
+    // còn dòng lỗi) và băm mật khẩu ban đầu. Băm bcrypt là phần chậm nhất; để
+    // trong giao dịch thì tệp vài trăm dòng đã vượt thời gian chờ của giao dịch.
+    const preflight = this.resolveRows(
+      originalRows,
+      await this.repo.context(
+        current.termId,
         originalRows.map((r) => r.values.studentCode),
-        originalRows.flatMap((r) => (r.values.email ? [r.values.email] : [])),
-      );
-      ImportConfirmationValidator.term(context.term);
-      const rows = ImportRowValidator.validate(
-        originalRows,
-        validationContext(context),
-      );
-      ImportConfirmationValidator.rows(rows, mode);
-      for (const row of rows) {
-        if (row.errors.length) continue;
-        if (row.action === "SKIP") {
-          row.status = "SKIPPED";
-          continue;
-        }
-        row.studentId = await tx.apply(
-          row,
+        emailsOf(originalRows),
+      ),
+      mode,
+      options,
+    );
+    const hashes = await this.repo.hashInitialPasswords(
+      preflight
+        .filter((r) => !r.errors.length && r.action === "CREATE")
+        .map((r) => r.values.studentCode),
+    );
+    const result = await this.repo.serializable(
+      async (tx) => {
+        const job = await tx.job(id);
+        if (!job)
+          throw new NotFoundException("Không tìm thấy công việc import");
+        if (job.confirmedAt) return job;
+        if (job.status !== "VALIDATED" || !job.termId)
+          throw new ConflictException("Trạng thái công việc đã thay đổi");
+        // Kiểm tra lại trong giao dịch: dữ liệu có thể đã đổi từ lúc xem trước.
+        const context = await tx.context(
           job.termId,
-          context.term!.trainingSystemId!,
+          originalRows.map((r) => r.values.studentCode),
+          emailsOf(originalRows),
         );
-        row.status = "IMPORTED";
-      }
-      return tx.finish(job.id, rows, mode, actorId);
-    });
+        const rows = this.resolveRows(originalRows, context, mode, options);
+        const writable: StudentImportRow[] = [];
+        for (const row of rows) {
+          if (row.errors.length) continue;
+          if (row.action === "SKIP") {
+            row.status = "SKIPPED";
+            continue;
+          }
+          writable.push(row);
+        }
+        const ids = writable.length
+          ? await tx.applyStudents(
+              writable,
+              job.termId,
+              context.term!.trainingSystemId!,
+              hashes,
+            )
+          : [];
+        writable.forEach((row, index) => {
+          row.studentId = ids[index];
+          row.status = "IMPORTED";
+        });
+        return tx.finish(job.id, rows, mode, actorId);
+      },
+      { timeout: IMPORT_TRANSACTION_TIMEOUT_MS },
+    );
     return jobDto(result);
   }
 }

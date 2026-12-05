@@ -2,14 +2,36 @@ import { FilterBar } from "../../shared/components/filter-bar";
 import { termLabel } from "../../shared/data/term-selection";
 import { useRecordTerm } from "../../shared/hooks/use-record-term";
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   CheckCheck,
+  History,
   RotateCcw,
   Play,
   Save,
+  Users,
 } from 'lucide-react';
 import { WorkflowHeading } from '../review-groups/workflow-heading';
+import {
+  Chip,
+  DetailBack,
+  DetailHero,
+  DetailSection,
+  EmptyNote,
+  TechDetails,
+  Timeline,
+  formatDateTime,
+} from '../review-groups/workflow-detail';
+import {
+  FilterChips,
+  PROPOSAL_STATUS_CHIPS,
+  ProposalStatusBadge,
+  ReviewPhaseCard,
+  WorkflowEmptyView,
+  WorkflowSteps,
+  emptyReason,
+} from '../review-groups/workflow-ui';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Link,
@@ -35,6 +57,7 @@ import {
   reviewStatusLabel,
 } from './components';
 import { getErrorMessage } from '../../shared/api/error-message';
+import { Button, Notice } from '../../shared/components/kit';
 import { useWorkspace } from '../../shared/hooks/use-workspace';
 import { canAccessRoute, routeManifest } from '../../app/router/route-manifest';
 import { AUTH_API } from '../../shared/api/api-session';
@@ -104,45 +127,83 @@ export function ProposalReviewQueuePage() {
     queryFn: () => api.list(termId, q),
     enabled: !!termId,
   });
+  const filtersActive = !!(search || departmentId || status || unassigned);
+  const clearFilters = () => {
+    setSearch('');
+    setDepartment('');
+    setStatus('');
+    setUnassigned(false);
+    setPage(1);
+  };
+  // Đã có danh sách đợt nhưng ô chọn đợt chưa kịp ghi vào địa chỉ: vẫn coi là đang tải, tránh chớp khung "chưa có đợt".
+  const waitingForTerm =
+    !termId && (terms.isLoading || !!terms.data?.length);
+  const isStudent = user.roles.includes('STUDENT');
   return (
-    <>
-      <div className="mb-6">
-        <WorkflowHeading path="/topic/reviews" />
-        {canAccessRoute(groupsRoute, user, AUTH_API) && (
-          <Link
-            className="mt-3 inline-block text-sm text-blue-700"
-            to={`/topic/review-groups?termId=${encodeURIComponent(termId)}`}
-          >
-            {user.roles.includes('FACULTY')
-              ? 'Quản lý nhóm duyệt'
-              : 'Nhóm duyệt của tôi'}{' '}
-            →
-          </Link>
-        )}
-      </div>
-      {options.data?.phase ? (
-        <p className="mb-5 rounded border bg-white p-4 text-sm">
-          Phase duyệt: {date(options.data.phase.startsAt)} —{' '}
-          {date(options.data.phase.endsAt)} ·{' '}
-          {options.data.phase.isLocked ? 'Đã khóa' : 'Theo lịch mở'}{' '}
-          (Asia/Ho_Chi_Minh)
-        </p>
-      ) : (
-        termId && (
-          <p className="mb-5 rounded border border-amber-200 bg-amber-50 p-4 text-sm">
-            Chưa có phase PROPOSAL_REVIEW. Không thể ghi phân công hoặc kết luận
-            khi đầu vào chưa sẵn sàng.
-          </p>
-        )
+    <div className="wf-page">
+      <WorkflowHeading
+        path="/topic/reviews"
+        actions={
+          canAccessRoute(groupsRoute, user, AUTH_API) ? (
+            <Link
+              className="btn btn-secondary"
+              to={`/topic/review-groups?termId=${encodeURIComponent(termId)}`}
+            >
+              {user.roles.includes('FACULTY')
+                ? 'Quản lý nhóm duyệt'
+                : 'Nhóm duyệt của tôi'}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : isStudent ? (
+            <Link
+              className="btn btn-secondary"
+              to={`/topic/proposal?termId=${encodeURIComponent(termId)}`}
+            >
+              Đề cương của tôi
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : undefined
+        }
+      />
+      <WorkflowSteps current="reviews" termId={termId} />
+      {termId && options.data && (
+        <ReviewPhaseCard phase={options.data.phase} termId={termId} />
       )}
       <section className="rg-panel mb-5">
         <div className="rg-panel-heading">
-          <h2>
-            {user.roles.includes('STUDENT')
-              ? 'Hồ sơ của bạn'
-              : 'Danh sách hồ sơ'}
-          </h2>
+          <div>
+            <h2>{isStudent ? 'Hồ sơ của bạn' : 'Danh sách hồ sơ'}</h2>
+            <p>
+              {isStudent
+                ? 'Kết quả và nhận xét xét duyệt đề cương của bạn.'
+                : 'Lọc nhanh theo trạng thái hoặc tìm theo tên đề tài, sinh viên, mã SV.'}
+            </p>
+          </div>
+          {list.data && (
+            <span className="rg-panel-badge">{list.data.total} hồ sơ</span>
+          )}
         </div>
+        <FilterChips
+          label="Lọc nhanh theo trạng thái"
+          options={PROPOSAL_STATUS_CHIPS}
+          value={status}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+          toggle={
+            options.data?.canAssign
+              ? {
+                  label: 'Chỉ hồ sơ chưa có vòng đang hoạt động',
+                  pressed: unassigned,
+                  onChange: (value) => {
+                    setUnassigned(value);
+                    setPage(1);
+                  },
+                }
+              : undefined
+          }
+        />
         <FilterBar>
           <label>
             Đợt đồ án
@@ -207,38 +268,31 @@ export function ProposalReviewQueuePage() {
               ))}
             </select>
           </label>
-          <label>
-            Tìm hồ sơ
-            <input
-              aria-label="Tìm đề cương"
-              className="mt-2 w-full rounded border p-2"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Tên đề tài, sinh viên, mã SV…"
-            />
-          </label>
+          <input
+            aria-label="Tìm đề cương"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Tên đề tài, sinh viên, mã SV…"
+          />
         </FilterBar>
-        {options.data?.canAssign && (
-          <label className="flex items-center gap-2 px-5 py-3 text-sm">
-            <input
-              type="checkbox"
-              checked={unassigned}
-              onChange={(e) => {
-                setUnassigned(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Chỉ hồ sơ chưa có vòng đang hoạt động
-          </label>
-        )}
       </section>
       <ReviewState
-        loading={terms.isLoading || (!!termId && list.isLoading)}
+        loading={
+          waitingForTerm || terms.isLoading || (!!termId && list.isLoading)
+        }
         error={message(terms.error || options.error || list.error)}
         empty={!termId || !list.data?.data.length}
+        emptyView={
+          <WorkflowEmptyView
+            page="reviews"
+            reason={emptyReason(termId, filtersActive)}
+            termId={termId}
+            onClearFilters={clearFilters}
+          />
+        }
       >
         <section className="rg-panel">
           <div className="rg-table-scroll">
@@ -256,27 +310,37 @@ export function ProposalReviewQueuePage() {
                 {list.data?.data.map((p) => (
                   <tr className="border-t" key={p.id}>
                     <td className="p-4" data-label="Đề cương / sinh viên">
-                      <strong className="block min-w-[180px]">{p.title}</strong>
-                      <span className="mt-1 block text-slate-500">
-                        {p.studentName} · {p.studentCode}
-                      </span>
+                      <div>
+                        <strong className="block min-w-[180px]">
+                          {p.title}
+                        </strong>
+                        <span className="mt-1 block text-slate-500">
+                          {p.studentName} · {p.studentCode}
+                        </span>
+                      </div>
                     </td>
                     <td className="p-4" data-label="Bộ môn">
-                      {p.departmentName ?? 'Chưa có routing'}
-                      <small className="block text-slate-500">
-                        {p.researchAreaName}
-                      </small>
+                      <div>
+                        {p.departmentName ?? 'Chưa xác định bộ môn'}
+                        <small className="block text-slate-500">
+                          {p.researchAreaName}
+                        </small>
+                      </div>
                     </td>
                     <td className="p-4" data-label="Phiên bản">
-                      {p.versionNumber
-                        ? `v${p.versionNumber}`
-                        : 'Chưa sẵn sàng'}
+                      {p.versionNumber ? (
+                        <span className="wf-version">v{p.versionNumber}</span>
+                      ) : (
+                        'Chưa sẵn sàng'
+                      )}
                     </td>
                     <td className="p-4" data-label="Trạng thái / nhóm">
-                      {reviewStatusLabel(p.status)}
-                      <small className="block text-slate-500">
-                        {p.groupName ?? 'Chưa phân nhóm'}
-                      </small>
+                      <div>
+                        <ProposalStatusBadge status={p.status} />
+                        <small className="mt-1 block text-slate-500">
+                          {p.groupName ?? 'Chưa phân nhóm'}
+                        </small>
+                      </div>
                     </td>
                     <td className="p-4" data-label="Thao tác">
                       <div className="flex flex-col items-start gap-2">
@@ -335,9 +399,17 @@ export function ProposalReviewQueuePage() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
+/** Lý do hồ sơ chưa đủ dữ liệu để xét duyệt, viết lại bằng lời dễ hiểu (mã lấy từ máy chủ). */
+const READINESS_TEXT: Record<string, string> = {
+  OWNERSHIP_NOT_READY:
+    'Chưa xác định được sinh viên thực hiện đề tài trong đợt này.',
+  ROUTING_NOT_CONFIGURED:
+    'Hướng nghiên cứu của đề tài chưa gắn với bộ môn nên chưa xác định được nhóm duyệt phù hợp.',
+  SUBMITTED_VERSION_NOT_READY: 'Chưa có phiên bản đề cương đã nộp hợp lệ.',
+};
 function AssignmentForm({
   proposal,
   candidates,
@@ -360,9 +432,19 @@ function AssignmentForm({
   const [groupId, setGroup] = useState(''),
     [reason, setReason] = useState(''),
     [error, setError] = useState('');
+  const reassign = !!snapshot.reviewId;
+  const hasEligible = candidates.some((c) => c.eligibleReviewerCount > 0);
+  const selected = candidates.find((c) => c.id === groupId);
+  const missing = !hasEligible
+    ? 'Chưa có nhóm đủ điều kiện nên chưa thể phân công.'
+    : !groupId
+      ? 'Chọn một nhóm ở trên để tiếp tục.'
+      : reassign && !reason.trim()
+        ? 'Nhập lý do phân lại để tiếp tục.'
+        : '';
   return (
     <form
-      className="rg-panel space-y-4 p-5"
+      className="wd-card wd-assign"
       onSubmit={(e) => {
         e.preventDefault();
         const parsed = AssignReviewSchema.safeParse({
@@ -385,72 +467,136 @@ function AssignmentForm({
         onSubmit(parsed.data);
       }}
     >
-      <h2 className="font-semibold">
-        Khoa xác nhận phân công — v{proposal.versionNumber}
-      </h2>
-      <p className="text-sm text-slate-500">
-        Danh sách cùng đợt và bộ môn theo hướng đề tài. Khớp chuyên môn là thông
-        tin tham khảo; không tự chọn nhóm hoặc áp dụng trọng số.
-      </p>
-      <label className="block text-sm">
-        Nhóm duyệt
-        <select
-          aria-label="Nhóm nhận đề cương"
-          className="mt-2 w-full rounded border p-2"
-          required
-          value={groupId}
-          onChange={(e) => setGroup(e.target.value)}
-          disabled={busy}
-        >
-          <option value="">Khoa chọn nhóm duyệt</option>
-          {candidates.map((g) => (
-            <option value={g.id} key={g.id} disabled={!g.eligibleReviewerCount}>
-              {g.name} · {g.eligibleReviewerCount} người hợp lệ ·{' '}
-              {g.specialtyMatchCount} khớp hướng · {g.activeReviewCount} vòng
-              active
-            </option>
-          ))}
-        </select>
-      </label>
-      {!candidates.length && (
-        <p className="text-amber-700">
-          Chưa có nhóm phù hợp. Tạo nhóm duyệt đề cương hoặc kiểm tra phạm vi phụ
-          trách của nhóm.
+      <header className="wd-card-head">
+        <span className="wd-card-icon" aria-hidden="true">
+          <Users size={18} />
+        </span>
+        <div className="wd-card-title">
+          <h2>{reassign ? 'Phân lại nhóm duyệt' : 'Chọn nhóm duyệt'}</h2>
+          <p>Khoa xác nhận phân công — v{proposal.versionNumber}</p>
+        </div>
+      </header>
+      <div className="wd-card-body">
+        {reassign && (
+          <Notice tone="info">
+            Đề cương đang được{' '}
+            {activeReview ? (
+              <strong>{activeReview.groupName}</strong>
+            ) : (
+              'một nhóm'
+            )}{' '}
+            xét{activeReview ? ` (vòng ${activeReview.roundNumber})` : ''}. Chọn
+            nhóm khác để phân lại: vòng cũ được giữ lịch sử và thay bằng một
+            vòng mới.
+          </Notice>
+        )}
+        <p className="wd-help">
+          Danh sách cùng đợt và bộ môn theo hướng đề tài. Khớp chuyên môn là
+          thông tin tham khảo; không tự chọn nhóm hoặc áp dụng trọng số.
         </p>
-      )}
-      {snapshot.reviewId && (
-        <label className="block text-sm">
-          Lý do phân lại
-          <textarea
-            aria-label="Lý do phân lại"
-            required
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="mt-2 w-full rounded border p-2"
-            disabled={busy}
-          />
-          <small className="text-slate-500">
-            Vòng cũ được giữ lịch sử và thay bằng một vòng mới.
-          </small>
-        </label>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
+        {candidates.length ? (
+          <div
+            className={`wd-choices ${candidates.length > 6 ? 'is-long' : ''}`}
+            role="radiogroup"
+            aria-label="Nhóm nhận đề cương"
+          >
+            {candidates.map((g) => {
+              const eligible = g.eligibleReviewerCount > 0;
+              const checked = g.id === groupId;
+              return (
+                <label
+                  key={g.id}
+                  className={`wd-choice ${checked ? 'is-selected' : ''} ${eligible ? '' : 'is-disabled'}`}
+                >
+                  <input
+                    type="radio"
+                    name="review-group"
+                    value={g.id}
+                    checked={checked}
+                    disabled={busy || !eligible}
+                    onChange={() => setGroup(g.id)}
+                  />
+                  <span className="wd-choice-dot" aria-hidden="true" />
+                  <span className="wd-choice-body">
+                    <strong>{g.name}</strong>
+                    <span className="wd-choice-stats">
+                      <span
+                        className={`wd-choice-stat ${eligible ? 'is-good' : 'is-bad'}`}
+                      >
+                        <b>{g.eligibleReviewerCount}</b>
+                        <span>người hợp lệ</span>
+                      </span>
+                      <span
+                        className="wd-choice-stat"
+                        title="Số giảng viên có chuyên môn khớp hướng đề tài (chỉ để tham khảo)"
+                      >
+                        <b>{g.specialtyMatchCount}</b>
+                        <span>khớp hướng</span>
+                      </span>
+                      <span
+                        className="wd-choice-stat"
+                        title="Số vòng duyệt nhóm này đang xử lý"
+                      >
+                        <b>{g.activeReviewCount}</b>
+                        <span>vòng đang xét</span>
+                      </span>
+                    </span>
+                    {!eligible && (
+                      <small>
+                        Chưa chọn được: nhóm chưa đủ giảng viên hợp lệ trong
+                        đợt này.
+                      </small>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        ) : (
+          <Notice tone="warning">
+            Chưa có nhóm phù hợp. Tạo nhóm duyệt đề cương hoặc kiểm tra phạm vi
+            phụ trách của nhóm.{' '}
+            <Link className="wf-inline-link" to="/topic/review-groups">
+              Mở danh sách nhóm duyệt
+            </Link>
+          </Notice>
+        )}
+        {reassign && (
+          <label className="wd-field">
+            <span className="wd-label">Lý do phân lại</span>
+            <textarea
+              aria-label="Lý do phân lại"
+              required
+              maxLength={2000}
+              rows={3}
+              placeholder="Nêu ngắn gọn vì sao cần đổi nhóm duyệt"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="w-full rounded border p-2"
+              disabled={busy}
+            />
+          </label>
+        )}
+        {error && <Notice tone="danger">{error}</Notice>}
+      </div>
+      <div className="wd-actionbar">
+        <p className="wd-hint" aria-live="polite">
+          {missing ||
+            (selected ? (
+              <>
+                Sẽ giao đề cương cho <strong>{selected.name}</strong>.
+              </>
+            ) : null)}
         </p>
-      )}
-      <button
-        disabled={busy || !candidates.some((c) => c.eligibleReviewerCount > 0)}
-        className="btn btn-primary rounded bg-blue-600 px-4 py-2 text-sm text-white action-with-icon"
-      >
-        <CheckCheck size={16} aria-hidden="true" />
-        {busy
-          ? 'Đang xác nhận…'
-          : snapshot.reviewId
-            ? 'Xác nhận phân lại'
-            : 'Xác nhận phân công'}
-      </button>
+        <Button type="submit" disabled={busy || !!missing} loading={busy}>
+          <CheckCheck size={16} aria-hidden="true" />
+          {busy
+            ? 'Đang xác nhận…'
+            : reassign
+              ? 'Xác nhận phân lại'
+              : 'Xác nhận phân công'}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -486,98 +632,208 @@ export function ProposalReviewAssignmentPage() {
   const activeReview = history.data?.find(
     (r) => r.id === proposal.data?.activeReviewId,
   );
+  const p = proposal.data;
+  const canOffer = !!p?.canAssign && ['SUBMITTED', 'UNDER_REVIEW'].includes(p.status);
   return (
-    <>
-      <Link
-        to="/topic/reviews"
-        className="mb-4 inline-block text-sm text-blue-700"
+    <div className="wf-page wd-page">
+      <DetailBack
+        to={
+          p
+            ? `/topic/reviews?termId=${encodeURIComponent(p.termId)}`
+            : '/topic/reviews'
+        }
       >
-        ← Danh sách đề cương
-      </Link>
+        Danh sách đề cương
+      </DetailBack>
+      {!p && (
+        <DetailHero
+          eyebrow="Đề cương & xét duyệt"
+          title="Phân công xét duyệt"
+        />
+      )}
       <ReviewState
         loading={proposal.isLoading || history.isLoading}
         error={message(proposal.error || history.error)}
       >
-        {proposal.data && (
-          <div className="space-y-5">
-            <h1>{proposal.data.title}</h1>
-            <p>
-              {proposal.data.studentName} · {proposal.data.studentCode} ·{' '}
-              {reviewStatusLabel(proposal.data.status)}
-            </p>
-            <p className="rounded border bg-white p-4 text-sm">
-              Phiên bản đã nộp v{proposal.data.version.versionNumber} ·{' '}
-              {date(proposal.data.version.submittedAt)}
-              <span className="mt-2 block break-all text-xs text-slate-500">
-                Hash: {proposal.data.version.contentHash}
-              </span>
-            </p>
-            {mutation.error && (
-              <p
-                role="alert"
-                className="rounded border border-red-200 bg-red-50 p-4"
-              >
-                {message(mutation.error)}{' '}
-                <button
-                  onClick={() => window.location.reload()}
-                  className="btn btn-secondary underline action-with-icon"
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  Tải lại hồ sơ
-                </button>
-              </p>
-            )}
-            {proposal.data.canAssign &&
-              ['SUBMITTED', 'UNDER_REVIEW'].includes(proposal.data.status) && (
-                <ReviewState
-                  loading={candidates.isLoading}
-                  error={message(candidates.error)}
-                >
-                  {candidates.data && (
-                    <AssignmentForm
-                      key={proposalId}
-                      proposal={proposal.data}
-                      candidates={candidates.data}
-                      activeReview={activeReview}
-                      busy={mutation.isPending}
-                      onSubmit={(input) => mutation.mutate(input)}
-                    />
-                  )}
-                </ReviewState>
-              )}
-            <ProposalContent content={proposal.data.version.content} />
-            <ReviewHistory reviews={history.data ?? []} />
-          </div>
+        {p && (
+          <>
+            <DetailHero
+              eyebrow="Phân công xét duyệt"
+              title={p.title}
+              person={{ name: p.studentName, code: p.studentCode }}
+              badges={
+                <>
+                  <ProposalStatusBadge status={p.status} />
+                  <span className="wf-version" title="Phiên bản đã nộp">
+                    v{p.version.versionNumber}
+                  </span>
+                </>
+              }
+              facts={[
+                { label: 'Bộ môn', value: p.departmentName ?? 'Chưa xác định' },
+                {
+                  label: 'Hướng nghiên cứu',
+                  value: p.researchAreaName ?? 'Chưa xác định',
+                },
+                {
+                  label: 'Nhóm đang phụ trách',
+                  value: p.groupName ?? 'Chưa phân nhóm',
+                },
+                {
+                  label: 'Nộp lúc',
+                  value: formatDateTime(p.version.submittedAt),
+                },
+              ]}
+            />
+            <WorkflowSteps current="reviews" termId={p.termId} />
+            <div className="wd-layout wd-layout-aside-first">
+              <div className="wd-main">
+                {p.readiness.length > 0 && (
+                  <Notice tone="warning">
+                    <strong>Cần kiểm tra trước khi phân công:</strong>
+                    <ul className="wd-bullets">
+                      {p.readiness.map((code) => (
+                        <li key={code}>
+                          {READINESS_TEXT[code] ??
+                            'Dữ liệu của hồ sơ cần được kiểm tra lại.'}
+                        </li>
+                      ))}
+                    </ul>
+                  </Notice>
+                )}
+                {mutation.error && (
+                  <Notice tone="danger">
+                    {message(mutation.error)}{' '}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => window.location.reload()}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Tải lại hồ sơ
+                    </Button>
+                  </Notice>
+                )}
+                <ProposalContent
+                  content={p.version.content}
+                  title="Nội dung đề cương đã nộp"
+                  description={`Phiên bản v${p.version.versionNumber} · nộp lúc ${formatDateTime(p.version.submittedAt)}`}
+                />
+                <ReviewHistory reviews={history.data ?? []} />
+                <TechDetails
+                  description="Dùng khi cần đối chiếu hoặc báo lỗi với quản trị viên."
+                  items={[
+                    { label: 'Mã phiên bản đã nộp', value: p.version.id },
+                    {
+                      label: 'Mã đối chiếu nội dung (hash)',
+                      value: p.version.contentHash,
+                    },
+                  ]}
+                />
+              </div>
+              <aside className="wd-aside" aria-label="Phân công nhóm duyệt">
+                {canOffer ? (
+                  <ReviewState
+                    loading={candidates.isLoading}
+                    loadingText="Đang tải danh sách nhóm duyệt…"
+                    error={message(candidates.error)}
+                  >
+                    {candidates.data && (
+                      <AssignmentForm
+                        key={proposalId}
+                        proposal={p}
+                        candidates={candidates.data}
+                        activeReview={activeReview}
+                        busy={mutation.isPending}
+                        onSubmit={(input) => mutation.mutate(input)}
+                      />
+                    )}
+                  </ReviewState>
+                ) : (
+                  <DetailSection
+                    icon={<Users size={18} />}
+                    title="Phân công nhóm duyệt"
+                    description="Chưa có thao tác phân công cho hồ sơ này."
+                  >
+                    <Notice tone="info">
+                      {!p.canAssign
+                        ? 'Bạn chỉ có quyền xem hồ sơ này. Việc phân công do Giáo vụ Khoa phụ trách bộ môn thực hiện.'
+                        : `Đề cương đang ở trạng thái “${reviewStatusLabel(p.status)}” nên chưa thể phân công. Chỉ phân công được khi đề cương ở trạng thái “Chờ duyệt” hoặc “Đang duyệt”.`}
+                    </Notice>
+                    {p.activeReviewId && (
+                      <Link
+                        className="btn btn-secondary"
+                        to={`/topic/reviews/${p.activeReviewId}`}
+                      >
+                        Xem vòng đang được phân
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </Link>
+                    )}
+                  </DetailSection>
+                )}
+              </aside>
+            </div>
+          </>
         )}
       </ReviewState>
-    </>
+    </div>
   );
 }
 export function ReviewHistory({ reviews }: { reviews: ProposalReviewView[] }) {
   return (
-    <section className="rg-panel p-5">
-      <h2 className="font-semibold">Lịch sử các vòng trong phạm vi truy cập</h2>
-      {!reviews.length && (
-        <p className="mt-3 text-slate-500">Chưa có vòng duyệt.</p>
+    <DetailSection
+      icon={<History size={18} />}
+      title="Lịch sử các vòng xét duyệt"
+      description="Mỗi lần phân công hoặc phân lại tạo một vòng mới; vòng cũ vẫn được giữ lại. Chỉ hiện các vòng bạn có quyền xem."
+      aside={<Chip tone="info">{reviews.length} vòng</Chip>}
+    >
+      {!reviews.length ? (
+        <EmptyNote>
+          Chưa có vòng duyệt nào. Sau khi Khoa phân công nhóm, vòng đầu tiên sẽ
+          hiện ở đây.
+        </EmptyNote>
+      ) : (
+        <Timeline
+          label="Các vòng xét duyệt"
+          items={reviews.map((r) => ({
+            key: r.id,
+            tone: r.supersededByReviewId
+              ? 'idle'
+              : r.decision
+                ? 'done'
+                : 'active',
+            title: (
+              <Link to={`/topic/reviews/${r.id}`}>
+                Vòng {r.roundNumber} · {r.groupName}
+              </Link>
+            ),
+            chips: (
+              <>
+                <Chip>v{r.versionNumber}</Chip>
+                <Chip tone={r.decision ? 'success' : 'warn'}>
+                  {r.decision
+                    ? reviewStatusLabel(r.decision.decision)
+                    : 'Chưa có kết luận'}
+                </Chip>
+                {r.supersededByReviewId && <Chip>Đã thay thế</Chip>}
+              </>
+            ),
+            meta: (
+              <>
+                {reviewStatusLabel(r.state)}
+                {r.assignedAt ? ` · Phân lúc ${date(r.assignedAt)}` : ''}
+                {r.assignedByUserId && (
+                  <span className="wd-id" title="Mã người phân công">
+                    {' '}
+                    · Mã người phân công: {r.assignedByUserId}
+                  </span>
+                )}
+              </>
+            ),
+          }))}
+        />
       )}
-      <ul className="mt-4 space-y-3">
-        {reviews.map((r) => (
-          <li key={r.id} className="rounded border p-3 text-sm">
-            <Link className="text-blue-700" to={`/topic/reviews/${r.id}`}>
-              Vòng {r.roundNumber} · v{r.versionNumber} · {r.groupName}
-            </Link>
-            <p className="mt-1 text-slate-500">
-              {reviewStatusLabel(r.state)} ·{' '}
-              {r.decision
-                ? reviewStatusLabel(r.decision.decision)
-                : 'Chưa có kết luận'}
-              {r.assignedAt ? ` · Phân lúc ${date(r.assignedAt)}` : ''}
-              {r.assignedByUserId ? ` · Actor ${r.assignedByUserId}` : ''}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    </DetailSection>
   );
 }
 export function ProposalReviewDetailPage() {

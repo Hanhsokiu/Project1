@@ -1,0 +1,1220 @@
+/*
+ * UX refresh — giao diện dễ dùng cho người mới.
+ * Chỉ là lớp trình bày (CSS), nạp SAU các stylesheet khác trong main.tsx.
+ * Không đổi dữ liệu, API hay phân quyền. Xóa file này và dòng import là quay về như cũ.
+ */
+
+/* ---------- 1. Bảng màu: xanh UTC rõ nét hơn, nền sáng, chữ dễ đọc ---------- */
+:root {
+  --utc-navy-950: #0a2a5e;
+  --utc-navy-900: #0d3170;
+  --utc-navy-800: #143f8c;
+  --utc-sidebar-active: #1f5fd6;
+  --utc-blue-700: #1b55c4;
+  --utc-blue-600: #2f6fe0;
+  --utc-blue-100: #e8f0fd;
+  --utc-blue-border: #cfe0fb;
+  --utc-warning-border: #f0d48a;
+  --utc-surface-blue: #eef4ff;
+  --utc-canvas: #f4f7fc;
+  --utc-border: #dde5f0;
+  --utc-border-control: #7d8da5;
+  --utc-text-primary: #14233b;
+  --utc-text-secondary: #4c5f78;
+  --utc-text-muted: #5a6c85;
+  --utc-radius-card: 14px;
+  --utc-radius-control: 10px;
+  --primary-ring: rgb(27 85 196 / 18%);
+  --ux-card-shadow: 0 1px 2px rgb(10 42 94 / 4%), 0 4px 14px rgb(10 42 94 / 5%);
+}
+
+/* ---------- 2. Chữ: không còn chữ nhỏ li ti ---------- */
+/* Gốc chữ của dự án là 14px nên text-xs của Tailwind chỉ ~10,5px và text-sm ~12px: nâng lên mức đọc được. */
+.utc-shell .text-xs {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.utc-shell .text-sm {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.utc-shell :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
+  font-size: 12px !important;
+}
+.utc-shell .eyebrow,
+.utc-shell .workflow-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.utc-shell h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.utc-shell .page-heading .muted {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.utc-shell .card,
+.utc-shell .stat-card {
+  box-shadow: var(--ux-card-shadow);
+}
+.utc-shell .card-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* ---------- 3. Thanh bên: nền xanh navy, mục đang dùng là viên thuốc sáng ---------- */
+.app-shell.utc-shell .sidebar {
+  background: linear-gradient(180deg, #0a2a5e 0%, #0b3170 100%);
+}
+.app-shell.utc-shell .sidebar-footer {
+  background: #0a2a5e;
+  border-color: rgb(255 255 255 / 14%);
+}
+.app-shell.utc-shell .nav-group-toggle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d3e2fb;
+  padding-top: 12px;
+}
+.app-shell.utc-shell .nav-item {
+  font-size: 14px;
+  border-radius: 10px;
+  margin-bottom: 2px;
+}
+.app-shell.utc-shell .nav-item.active {
+  background: var(--utc-sidebar-active);
+  color: #fff;
+}
+.app-shell.utc-shell .nav-item.active::before {
+  display: none;
+}
+.app-shell.utc-shell .nav-item.active svg {
+  color: #fff;
+}
+.app-shell.utc-shell .brand strong {
+  font-size: 12px;
+}
+.app-shell.utc-shell .brand small {
+  font-size: 12px;
+}
+
+/* ---------- 4. Thanh trên: ô chọn đợt có nhãn rõ ràng ---------- */
+.app-shell.utc-shell .term-picker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.app-shell.utc-shell .term-picker-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--utc-text-secondary);
+  white-space: nowrap;
+}
+.app-shell.utc-shell .topbar .term-picker {
+  max-width: 340px;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--utc-text-primary);
+}
+@media (max-width: 1180px) {
+  .app-shell.utc-shell .term-picker-label {
+    display: none;
+  }
+}
+
+/* ---------- 5. Thanh giai đoạn của đồ án ---------- */
+.ux-stages {
+  margin: 0 0 20px;
+  padding: 22px 12px 18px;
+  background: #fff;
+  border: 1px solid var(--utc-border);
+  border-radius: 16px;
+  box-shadow: var(--ux-card-shadow);
+  overflow-x: auto;
+}
+.ux-stages ol {
+  display: grid;
+  grid-template-columns: repeat(var(--ux-stage-count, 5), minmax(110px, 1fr));
+  min-width: 600px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-stage {
+  position: relative;
+  text-align: center;
+}
+.ux-stage::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: calc(-50% + 32px);
+  right: calc(50% + 32px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--utc-border);
+}
+.ux-stage:first-child::before {
+  display: none;
+}
+.ux-stage-done::before,
+.ux-stage-current::before {
+  background: var(--utc-blue-700);
+}
+.ux-stage-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 4px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+a.ux-stage-body:hover .ux-stage-title {
+  color: var(--utc-blue-700);
+}
+a.ux-stage-body:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.ux-stage-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--utc-border-control);
+  background: #fff;
+  color: var(--utc-text-secondary);
+}
+.ux-stage-done .ux-stage-dot {
+  border-color: var(--utc-blue-700);
+  background: var(--utc-blue-700);
+  color: #fff;
+}
+.ux-stage-current .ux-stage-dot {
+  border-color: var(--utc-blue-700);
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+  box-shadow: 0 0 0 5px rgb(27 85 196 / 14%);
+}
+.ux-stage-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--utc-text-primary);
+}
+.ux-stage-state {
+  font-size: 13px;
+  color: var(--utc-text-muted);
+}
+.ux-stage-done .ux-stage-state {
+  color: var(--utc-success-text);
+  font-weight: 600;
+}
+.ux-stage-current .ux-stage-state {
+  color: var(--utc-blue-700);
+  font-weight: 700;
+}
+.ux-stage-current .ux-stage-title {
+  color: var(--utc-blue-700);
+}
+@media (max-width: 639px) {
+  .ux-stages {
+    padding: 10px;
+  }
+  .ux-stages ol {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    gap: 2px;
+  }
+  .ux-stage {
+    text-align: left;
+  }
+  .ux-stage::before {
+    display: none;
+  }
+  .ux-stage-body {
+    flex-direction: row;
+    gap: 12px;
+    padding: 6px;
+  }
+  .ux-stage-dot {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+  .ux-stage-title {
+    flex: 1;
+  }
+}
+
+/* ---------- 6. Trang chủ sinh viên ---------- */
+.ux-dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+.ux-dash-main,
+.ux-dash-side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .ux-dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ux-todo {
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid var(--utc-border);
+  border-left: 5px solid var(--utc-blue-700);
+  border-radius: 16px;
+  box-shadow: var(--ux-card-shadow);
+}
+.ux-todo header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ux-todo h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--utc-text-primary);
+}
+.ux-todo-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+}
+.ux-todo-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--utc-surface-blue);
+}
+.ux-todo-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.ux-todo-text h3 {
+  margin: 10px 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--utc-text-primary);
+}
+.ux-todo-text p {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--utc-text-secondary);
+}
+.ux-todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.ux-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--utc-warning-bg);
+  color: var(--utc-warning-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ux-tag.is-info {
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+}
+.ux-tag.is-success {
+  background: var(--utc-success-bg);
+  color: var(--utc-success-text);
+}
+.ux-tag.is-danger {
+  background: var(--utc-danger-bg);
+  color: var(--utc-danger-text);
+}
+.ux-todo-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.ux-todo-body .btn {
+  flex: none;
+  max-width: 100%;
+  min-height: 48px;
+  padding-inline: 22px;
+  font-size: 15px;
+  /* Nhãn dài (ví dụ "Phân công & xét duyệt đề cương") được xuống dòng thay vì làm tràn trang trên màn hình hẹp. */
+  white-space: normal;
+  text-align: center;
+}
+.ux-checklist {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-checklist a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--utc-text-primary);
+  text-decoration: none;
+}
+.ux-checklist a:hover {
+  background: var(--utc-surface-blue);
+}
+.ux-check-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--utc-border-control);
+  background: #fff;
+  color: #fff;
+}
+.ux-checklist .is-done .ux-check-dot {
+  border-color: var(--utc-success-text);
+  background: var(--utc-success-text);
+}
+.ux-check-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ux-check-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+.ux-check-detail {
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.ux-check-state {
+  font-size: 13px;
+  color: var(--utc-text-muted);
+}
+.ux-checklist .is-done .ux-check-state {
+  color: var(--utc-success-text);
+  font-weight: 600;
+}
+.ux-facts {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+.ux-facts div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+}
+.ux-facts dt {
+  color: var(--utc-text-secondary);
+}
+.ux-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--utc-text-primary);
+}
+.ux-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--utc-blue-700);
+  text-decoration: none;
+}
+.ux-more-link:hover {
+  text-decoration: underline;
+}
+.ux-notice-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-notice-list a {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--utc-text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ux-notice-list a:hover {
+  background: var(--utc-surface-blue);
+}
+.ux-notice-list strong {
+  font-weight: 500;
+}
+.ux-notice-list .is-unread strong {
+  font-weight: 700;
+}
+.ux-notice-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--utc-border-control);
+}
+.ux-notice-list .is-unread .ux-notice-dot {
+  background: var(--utc-blue-700);
+}
+.ux-unread-label {
+  display: block;
+  font-size: 12px;
+  color: var(--utc-blue-700);
+}
+
+/* ---------- 7. Biểu mẫu nhiều bước (đăng ký) ---------- */
+.ux-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.ux-progress-step button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--utc-border);
+  border-radius: 14px;
+  color: var(--utc-text-primary);
+  cursor: pointer;
+}
+.ux-progress-step button:hover {
+  border-color: var(--utc-blue-600);
+}
+.ux-progress-step.is-current button {
+  background: var(--utc-surface-blue);
+  border-color: var(--utc-blue-700);
+  box-shadow: 0 0 0 3px rgb(27 85 196 / 12%);
+}
+.ux-progress-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--utc-border-control);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--utc-text-secondary);
+}
+.ux-progress-step.is-current .ux-progress-num {
+  border-color: var(--utc-blue-700);
+  background: var(--utc-blue-700);
+  color: #fff;
+}
+.ux-progress-step.is-done .ux-progress-num {
+  border-color: var(--utc-success-text);
+  background: var(--utc-success-text);
+  color: #fff;
+}
+.ux-progress-text {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ux-progress-text small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--utc-text-secondary);
+}
+.ux-progress-step.is-done .ux-progress-text small {
+  color: var(--utc-success-text);
+  font-weight: 600;
+}
+.ux-progress-step.is-current .ux-progress-text small {
+  color: var(--utc-blue-700);
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .ux-progress-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ux-progress-step button {
+    min-height: 56px;
+  }
+}
+.ux-reg-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--utc-success-bg);
+  color: var(--utc-success-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ux-missing {
+  flex: 1 1 100%;
+  margin: 0 0 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--utc-warning-bg);
+  color: var(--utc-warning-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ux-missing.is-ready {
+  background: var(--utc-success-bg);
+  color: var(--utc-success-text);
+}
+.ux-aside-card {
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--utc-border);
+  border-radius: 14px;
+  box-shadow: var(--ux-card-shadow);
+}
+.ux-aside-card h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.ux-aside-card ol,
+.ux-aside-card ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--utc-text-primary);
+}
+.ux-aside-card ol {
+  counter-reset: ux-aside;
+}
+.ux-aside-card ol li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  counter-increment: ux-aside;
+}
+.ux-aside-card ol li::before {
+  content: counter(ux-aside);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ux-aside-card.is-warning {
+  background: var(--utc-warning-bg);
+  border-color: var(--utc-warning-border);
+}
+.ux-aside-card.is-warning h2 {
+  color: var(--utc-warning-text);
+}
+.ux-aside-card.is-warning ul li {
+  display: flex;
+  gap: 8px;
+}
+.ux-aside-card.is-warning ul li::before {
+  content: "•";
+  color: var(--utc-warning-text);
+  font-weight: 700;
+}
+
+/* ---------- 8. Thanh điều hướng dưới cho điện thoại ---------- */
+.mobile-tabbar {
+  display: none;
+}
+@media (max-width: 767px) {
+  .mobile-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid var(--utc-border);
+    box-shadow: 0 -4px 16px rgb(10 42 94 / 8%);
+  }
+  .mobile-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    border-radius: 12px;
+    color: var(--utc-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .mobile-tab.active {
+    color: var(--utc-blue-700);
+    font-weight: 700;
+    background: var(--utc-surface-blue);
+  }
+  .mobile-tab-dot {
+    position: absolute;
+    top: 8px;
+    left: calc(50% + 6px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: var(--utc-danger-text);
+  }
+  .app-shell.utc-shell .page-content {
+    padding-bottom: 96px;
+  }
+  .app-shell.utc-shell .term-picker-wrap {
+    order: 5;
+    flex: 1 1 100%;
+  }
+  .app-shell.utc-shell .term-picker-label {
+    display: inline;
+  }
+  .app-shell.utc-shell .term-picker-wrap .term-picker {
+    width: 100%;
+    max-width: none;
+  }
+  .utc-shell h1 {
+    font-size: 24px;
+  }
+}
+@media print {
+  .mobile-tabbar,
+  .ux-stages {
+    display: none;
+  }
+}
+
+/* ───────── 9. Khung "Hướng dẫn nhanh" đầu trang ───────── */
+.utc-shell .ux-guide {
+  margin: 0 0 18px;
+  border: 1px solid var(--utc-blue-border);
+  border-radius: 12px;
+  background: var(--utc-surface-blue);
+  color: var(--utc-text-primary);
+}
+.utc-shell .ux-guide > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--utc-blue-700);
+}
+.utc-shell .ux-guide > summary::-webkit-details-marker { display: none; }
+.utc-shell .ux-guide > summary:focus-visible { outline: 3px solid var(--utc-blue-600); outline-offset: 2px; border-radius: 12px; }
+.utc-shell .ux-guide-toggle {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .ux-guide-body { padding: 2px 16px 14px 38px; }
+.utc-shell .ux-guide-what { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.utc-shell .ux-guide-body ol { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--utc-text-primary); }
+.utc-shell .ux-guide-body li + li { margin-top: 2px; }
+.utc-shell .ux-guide-tip {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--utc-warning-bg);
+  font-size: 13px;
+  color: var(--utc-warning-text);
+}
+@media print { .ux-guide { display: none !important; } }
+
+/* ───────── 10. Hộp thông báo đơn giản (sinh viên / giảng viên) ───────── */
+.ux-inbox { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ux-inbox li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--utc-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.ux-inbox li.is-unread { border-color: var(--utc-blue-600); background: var(--utc-surface-blue); }
+.ux-inbox-dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.ux-inbox li.is-unread .ux-inbox-dot { background: var(--utc-blue-600); }
+.ux-inbox-text strong { font-size: 15px; }
+.ux-inbox-text p { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--utc-text-secondary); overflow-wrap: anywhere; }
+.ux-inbox-new { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: 999px; background: var(--utc-blue-100); color: var(--utc-blue-700); font-size: 12px; font-weight: 700; }
+.ux-inbox-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 639px) {
+  .ux-inbox li { grid-template-columns: 14px minmax(0, 1fr); }
+  .ux-inbox-actions { grid-column: 2; justify-content: flex-start; }
+}
+
+/* ---------- 11. Trang chủ cán bộ: cùng kiểu với trang chủ sinh viên ---------- */
+/* Nhãn trạng thái trong bảng giữ trên một dòng ("Đã nộp (1)" không bị tách đôi). */
+.utc-shell .ux-dash-main td .badge {
+  white-space: nowrap;
+}
+.utc-shell .dashboard-overview.ux-term-banner {
+  margin-bottom: 20px;
+  padding: 20px 24px 22px;
+  border: 1px solid var(--utc-border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--ux-card-shadow);
+}
+.ux-term-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.utc-shell .ux-term-banner h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--utc-text-primary);
+}
+.ux-term-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+.ux-term-status {
+  display: inline-flex;
+  align-items: center;
+  margin: 10px 0 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ux-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-kpi > a,
+.ux-kpi > div {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--utc-border);
+  border-radius: 12px;
+  background: var(--utc-surface-blue);
+  color: var(--utc-text-primary);
+  text-decoration: none;
+}
+.ux-kpi > a:hover {
+  border-color: var(--utc-blue-600);
+}
+.ux-kpi > a:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.ux-kpi-label {
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.ux-kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--utc-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.ux-kpi-sub {
+  font-size: 13px;
+  color: var(--utc-text-muted);
+}
+.ux-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-shortcut > a {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--utc-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--utc-text-primary);
+  text-decoration: none;
+}
+.ux-shortcut > a:hover {
+  border-color: var(--utc-blue-600);
+  background: var(--utc-surface-blue);
+}
+.ux-shortcut > a:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.ux-shortcut-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+}
+.ux-shortcut strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ux-shortcut small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .role-switcher {
+  border-color: var(--utc-border);
+  border-radius: 12px;
+  box-shadow: var(--ux-card-shadow);
+}
+.utc-shell .role-switcher .btn {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.utc-shell .role-switcher .btn[aria-pressed="true"],
+.utc-shell .role-switcher .btn[aria-pressed="true"]:hover {
+  background: var(--utc-blue-700);
+  color: #fff;
+}
+@media (max-width: 639px) {
+  .utc-shell .dashboard-overview.ux-term-banner {
+    padding: 16px;
+  }
+  .utc-shell .ux-term-banner h2 {
+    font-size: 19px;
+  }
+  .ux-term-head > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- 12. Trang quy trình (nhóm duyệt, đề cương, hướng dẫn, bảo vệ...) cùng kiểu thẻ và cỡ chữ ---------- */
+.utc-shell .workflow-content :is(.rg-panel, .rg-stat) {
+  border-color: var(--utc-border);
+  border-radius: var(--utc-radius-card);
+  background: #fff;
+  box-shadow: var(--ux-card-shadow);
+}
+.utc-shell .workflow-content .rg-panel-heading {
+  padding: 16px 20px;
+  background: #fff;
+}
+.utc-shell .workflow-content .rg-panel-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.utc-shell .workflow-content .rg-panel-heading p,
+.utc-shell .workflow-content .rg-stat-top {
+  font-size: 13px;
+}
+.utc-shell .workflow-content .rg-stat-note,
+.utc-shell .workflow-content .rg-group-cell small {
+  font-size: 13px;
+}
+.utc-shell .workflow-content .rg-stat-value {
+  font-size: 28px;
+}
+.utc-shell .workflow-content .rg-stat-icon,
+.utc-shell .workflow-content .rg-group-mark {
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+}
+.utc-shell .workflow-content table th {
+  font-size: 13px;
+  font-weight: 700;
+}
+.utc-shell .workflow-content table td {
+  font-size: 14px;
+  padding-block: 14px;
+}
+.utc-shell .workflow-content table tbody tr:hover {
+  background: var(--utc-surface-blue);
+}
+.utc-shell .workflow-content .rg-group-cell a {
+  font-size: 14px;
+}
+.utc-shell .workflow-content .rg-filters label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.utc-shell .workflow-content .rg-filters :is(select, input) {
+  min-height: 44px;
+  border: 1px solid var(--utc-border-control);
+  background: #fff;
+  color: var(--utc-text-primary);
+  font-size: 14px;
+}
+.utc-shell .workflow-content .rg-table-action {
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700) !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+.utc-shell .workflow-content .rg-table-action:hover {
+  background: var(--utc-blue-border);
+}
+.utc-shell .workflow-content .rg-panel-badge,
+.utc-shell .workflow-content .rg-round-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--utc-blue-100);
+  font-size: 12px;
+  font-weight: 600;
+}
+.utc-shell .workflow-content .rg-round-badge-active {
+  background: var(--utc-warning-bg);
+  color: var(--utc-warning-text);
+}
+.utc-shell .workflow-content .rg-avatar {
+  width: 28px;
+  height: 28px;
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+  font-size: 11px;
+}
+.utc-shell .workflow-content .rg-avatar:nth-child(2n) {
+  background: var(--utc-surface-blue);
+  color: var(--utc-navy-800);
+}
+.utc-shell .workflow-content :is(input, select, textarea):focus-visible {
+  outline-color: var(--utc-blue-600);
+}
+.utc-shell .workflow-content .bg-gray-100,
+.utc-shell .workflow-content .bg-slate-50 {
+  background: var(--utc-surface-blue);
+  border-color: var(--utc-border);
+}
+
+/* ---------- 13. Màu Tailwind rời rạc (xanh/chàm) về đúng bảng màu UTC ---------- */
+.utc-shell :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-indigo-600, .text-indigo-700) {
+  color: var(--utc-blue-700);
+}
+.utc-shell :is(.text-blue-500, .text-indigo-500) {
+  color: var(--utc-blue-700);
+}
+.utc-shell :is(.bg-blue-600, .bg-blue-700, .bg-indigo-600) {
+  background-color: var(--utc-blue-700);
+}
+.utc-shell :is(.bg-blue-50, .bg-indigo-50) {
+  background-color: var(--utc-surface-blue);
+}
+.utc-shell :is(.border-blue-200, .border-blue-300, .border-indigo-200) {
+  border-color: var(--utc-blue-border);
+}
+
+/* ---------- 14. Thanh "Bạn đang ở bước nào" đầu trang giáo vụ / giảng viên ---------- */
+.utc-shell .ux-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--utc-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--ux-card-shadow);
+}
+.ux-flow-steps {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-flow-step {
+  display: flex;
+  align-items: center;
+}
+.ux-flow-step + .ux-flow-step::before {
+  content: "›";
+  margin: 0 4px 2px;
+  font-size: 18px;
+  color: var(--utc-text-muted);
+}
+.ux-flow-step > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ux-flow-step > a:hover {
+  background: var(--utc-surface-blue);
+  color: var(--utc-blue-700);
+}
+.ux-flow-step > a:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.ux-flow-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--utc-border-control);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--utc-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ux-flow-step.is-current > a {
+  background: var(--utc-blue-700);
+  color: #fff;
+}
+.ux-flow-step.is-current .ux-flow-num {
+  border-color: #fff;
+  background: transparent;
+  color: #fff;
+}
+.ux-flow-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--utc-border);
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+.ux-flow-next a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--utc-blue-700);
+  text-decoration: none;
+}
+.ux-flow-next a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1099px) {
+  .ux-flow-step:not(.is-current) .ux-flow-name {
+    display: none;
+  }
+  .ux-flow-step:not(.is-current) > a {
+    padding-right: 6px;
+  }
+  .ux-flow-next {
+    flex: 1 1 100%;
+    padding: 6px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--utc-border);
+  }
+}
+@media print {
+  .ux-flow {
+    display: none;
+  }
+}

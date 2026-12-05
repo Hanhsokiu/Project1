@@ -104,3 +104,44 @@ describe("Dossier academic print profile", () => {
     expect(html).not.toContain("Đang chờ Khoa");
   });
 });
+
+describe("Dossier academic print profile guidance", () => {
+  it("makes the missing confirmation a clearly required step for faculty", () => {
+    const html = render(dossier);
+    expect(html).toContain("wd-card-warn");
+    expect(html).toContain("Bước bắt buộc: cần xác nhận trước khi chốt hồ sơ.");
+    expect(html).toContain('class="wd-confirm"');
+    expect(html).not.toContain("is-checked");
+  });
+
+  it("calms down once the class and major are confirmed, but still allows a fix", () => {
+    const html = render({
+      ...dossier,
+      readiness: [],
+      studentProfile: {
+        ...dossier.studentProfile!,
+        className: "CNTT K63",
+        majorName: "Công nghệ thông tin",
+        revision: 1,
+      },
+    });
+    expect(html).not.toContain("wd-card-warn");
+    expect(html).toContain("Đã xác nhận. Chỉ sửa nếu thông tin chưa đúng.");
+    expect(html).toContain("<form");
+  });
+
+  it("explains to viewers who confirms the information and shows the current values", () => {
+    const html = render({
+      ...dossier,
+      studentProfile: { ...dossier.studentProfile!, className: "CNTT K63", canManage: false },
+    });
+    expect(html).toContain("Thông tin do Khoa xác nhận để in trên đề cương.");
+    expect(html).toContain("Lớp: CNTT K63");
+    expect(html).toContain("Ngành đào tạo: Chưa được xác nhận");
+    expect(html).toContain('role="status"');
+  });
+
+  it("renders nothing when the dossier has no profile section", () => {
+    expect(render({ ...dossier, studentProfile: undefined })).toBe("");
+  });
+});

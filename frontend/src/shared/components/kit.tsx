@@ -4,9 +4,12 @@ import {
   CheckCheck,
   RotateCcw,
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
   Download,
   FileSearch,
+  Info,
   Loader2,
   X,
 } from "lucide-react";
@@ -48,6 +51,29 @@ export const labels: Record<string, string> = {
   CHAIR: "Chủ tịch",
   SECRETARY: "Thư ký",
   MEMBER: "Ủy viên",
+  // Nhãn tiếng Việt cho các trạng thái kỹ thuật hay gặp (chỉ thêm, không đổi nhãn cũ).
+  FINALIZED: "Đã chốt",
+  PUBLISHED: "Đã công bố",
+  OPEN: "Đang mở",
+  ACTIVE: "Đang hoạt động",
+  TODO: "Cần làm",
+  LATE: "Trễ hạn",
+  NOT_DUE: "Chưa đến hạn",
+  REVIEWED: "Đã nhận xét",
+  REVISION_REQUIRED: "Cần chỉnh sửa",
+  REVISION_REQUESTED: "Yêu cầu chỉnh sửa",
+  SUPERSEDED: "Đã được thay thế",
+  STALE: "Cần cập nhật",
+  READY: "Sẵn sàng",
+  MISSING: "Còn thiếu",
+  UNASSIGNED: "Chưa phân công",
+  DECIDED: "Đã quyết định",
+  ELIGIBLE: "Đủ điều kiện",
+  QUALIFIED: "Đủ điều kiện",
+  INELIGIBLE: "Chưa đủ điều kiện",
+  UNVERIFIED: "Chưa xác minh",
+  LEGACY_UNVERIFIED: "Dữ liệu cũ chưa xác minh",
+  NOT_CONFIGURED: "Chưa thiết lập",
 };
 export function Badge({
   value,
@@ -170,20 +196,41 @@ export function Empty({
     </div>
   );
 }
+const NOTICE_ICONS = {
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  danger: AlertCircle,
+};
 export function Notice({
   children,
   tone = "info",
+  onDismiss,
 }: {
   children: ReactNode;
   tone?: "info" | "warning" | "success" | "danger";
+  /** Có hàm này thì thông báo có nút ẩn đi (chỉ dùng cho tin chỉ để tham khảo). */
+  onDismiss?: () => void;
 }) {
+  const Icon = NOTICE_ICONS[tone];
   return (
     <div
       className={`notice notice-${tone}`}
       role={tone === "danger" ? "alert" : "status"}
     >
-      <AlertCircle size={18} />
+      <Icon size={18} aria-hidden="true" />
       <div>{children}</div>
+      {onDismiss && (
+        <button
+          type="button"
+          className="notice-dismiss"
+          aria-label="Ẩn thông báo này"
+          title="Ẩn thông báo này"
+          onClick={onDismiss}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

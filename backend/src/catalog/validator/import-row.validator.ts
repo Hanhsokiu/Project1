@@ -1,4 +1,20 @@
-import type { ImportValues, StudentImportRow } from "../dto/catalog.dto";
+import type {
+  ImportRowChange,
+  ImportRowWarning,
+  ImportValues,
+  StudentImportRow,
+} from "../dto/catalog.dto";
+/** Hồ sơ sinh viên hiện có, để Khoa thấy những gì sẽ bị ghi đè khi cập nhật. */
+export interface ExistingStudentProfile {
+  fullName: string;
+  className: string;
+  majorName: string;
+  cohort: string;
+  gpa: number | null;
+  academicEligible: boolean;
+  phone: string | null;
+  email: string | null;
+}
 export interface ImportValidationContext {
   trainingSystem: { id: string; code: string; name: string };
   threshold: number;
@@ -8,10 +24,27 @@ export interface ImportValidationContext {
     trainingSystemId: string;
     userId: string;
     inTerm: boolean;
+    /** Các đợt khác (chưa hoàn thành/hủy) mà sinh viên đang thuộc. */
+    otherTerms?: { code: string; name: string; status: string }[];
+    profile?: ExistingStudentProfile;
   }>;
   accounts: Array<{ id: string; username: string; email: string | null }>;
 }
+const gpaText = (value: number | null) =>
+  value === null || !Number.isFinite(value) ? "" : value.toFixed(2);
 export class ImportRowValidator {
+  /**
+   * Excel/CSV tiếng Việt thường viết số thập phân bằng dấu phẩy (3,20); chấp
+   * nhận cả hai dạng thay vì báo GPA không hợp lệ. Ô trống là chưa có GPA.
+   */
+  static parseGpa(raw: unknown): number | null {
+    if (typeof raw === "number") return raw;
+    const text = String(raw ?? "")
+      .trim()
+      .replace(/\s+/g, "");
+    if (text === "") return null;
+    return Number(/^\d+,\d+$/.test(text) ? text.replace(",", ".") : text);
+  }
   static normalize(
     raw: Record<string, unknown>,
     rowNumber: number,
@@ -36,7 +69,7 @@ export class ImportRowValidator {
       cohort: text("cohort", "Khóa"),
       trainingSystemCode:
         text("trainingSystemCode", "program", "Hệ đào tạo") || targetCode,
-      gpa: String(rawGpa).trim() === "" ? null : Number(rawGpa),
+      gpa: ImportRowValidator.parseGpa(rawGpa),
       email: text("email", "Email").toLowerCase() || null,
       phone: text("phone", "SĐT") || null,
       academicEligible: !["false", "0", "không"].includes(
@@ -57,6 +90,36 @@ export class ImportRowValidator {
         ? { invalidAcademicFlag: true }
         : {}),
     };
+  }
+  /**
+   * Những trường của hồ sơ hiện có sẽ bị ghi đè nếu dòng được cập nhật. Chỉ liệt
+   * kê đúng các trường mà bước ghi dữ liệu thực sự thay (cột bỏ trống thì giữ nguyên).
+   */
+  static changes(
+    v: ImportValues,
+    profile: ExistingStudentProfile,
+  ): ImportRowChange[] {
+    const out: ImportRowChange[] = [];
+    const push = (field: string, label: string, from: string, to: string) => {
+      if (from !== to)
+        out.push({ field, label, from: from || "—", to: to || "—" });
+    };
+    push("fullName", "Họ tên", profile.fullName ?? "", v.fullName);
+    push("className", "Lớp", profile.className ?? "", v.className);
+    if (v.majorName)
+      push("majorName", "Ngành", profile.majorName ?? "", v.majorName);
+    if (v.cohort) push("cohort", "Khóa", profile.cohort ?? "", v.cohort);
+    if (v.gpa !== null && Number.isFinite(v.gpa))
+      push("gpa", "GPA", gpaText(profile.gpa), gpaText(v.gpa));
+    push(
+      "academicEligible",
+      "Đủ điều kiện học vụ",
+      profile.academicEligible ? "Có" : "Không",
+      v.academicEligible ? "Có" : "Không",
+    );
+    if (v.email) push("email", "Email", profile.email ?? "", v.email);
+    if (v.phone) push("phone", "Điện thoại", profile.phone ?? "", v.phone);
+    return out;
   }
   static validate(
     input: StudentImportRow[],
@@ -80,6 +143,9 @@ export class ImportRowValidator {
         status: "VALID",
         action: "CREATE",
         studentId: undefined,
+        inTerm: undefined,
+        warnings: undefined,
+        changes: undefined,
       };
       const v = row.values;
       const error = (field: string, code: string, message: string) =>
@@ -90,7 +156,7 @@ export class ImportRowValidator {
         error(
           "studentCode",
           "CODE_MUST_BE_TEXT",
-          "Cột mã SV trong Excel phải là văn bản để giữ số 0 đầu",
+          "Mã SV đang ở dạng số nên có thể mất số 0 đầu. Trong Excel, hãy định dạng cột mã là Văn bản (Text) rồi nhập lại, hoặc dùng tệp mẫu",
         );
       if ((counts.get(v.studentCode) || 0) > 1)
         error("studentCode", "DUPLICATE_IN_FILE", "Mã SV bị trùng trong tệp");
@@ -144,6 +210,7 @@ export class ImportRowValidator {
       );
       if (existing) {
         row.studentId = existing.id;
+        row.inTerm = existing.inTerm;
         row.action = existing.inTerm ? "SKIP" : "UPDATE";
         if (existing.trainingSystemId !== context.trainingSystem.id)
           error(
@@ -151,6 +218,23 @@ export class ImportRowValidator {
             "STUDENT_PROGRAM_CONFLICT",
             "SV hiện có thuộc hệ khác; cần xử lý hồ sơ trước khi nhập",
           );
+        if (existing.profile)
+          row.changes = ImportRowValidator.changes(v, existing.profile);
+        const warnings: ImportRowWarning[] = [];
+        if (existing.inTerm)
+          warnings.push({
+            code: "ALREADY_IN_TERM",
+            message: "Đã có trong đợt này. Mặc định bỏ qua, có thể chọn cập nhật thông tin",
+          });
+        else if (existing.otherTerms?.length)
+          warnings.push({
+            code: "IN_OTHER_TERM",
+            message: `Đang thuộc đợt còn hiệu lực: ${existing.otherTerms
+              .map((t) => t.code || t.name)
+              .join(", ")}`,
+            terms: existing.otherTerms,
+          });
+        if (warnings.length) row.warnings = warnings;
       }
       const usernameOwner = context.accounts.find(
         (a) => a.username === v.studentCode,

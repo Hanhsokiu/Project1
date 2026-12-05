@@ -7,6 +7,7 @@ import {
   Download,
   Eye,
   FilePenLine,
+  ClipboardList,
 } from "lucide-react";
 import {
   Badge,
@@ -95,7 +96,45 @@ export default function MyTopicPage() {
           giảng viên/Khoa xét duyệt đề cương.
         </Notice>
       </div>
-      {!topics.length ? (
+      {user.studentId && own && (
+        <section className="ux-todo" aria-labelledby="my-topic-summary">
+          <header>
+            <span className="ux-todo-icon" aria-hidden="true">
+              <ClipboardList size={20} />
+            </span>
+            <h2 id="my-topic-summary">Đề tài của bạn</h2>
+          </header>
+          <div className="ux-todo-body">
+            <div className="ux-todo-text">
+              <div className="ux-todo-meta">
+                <Badge value={own.advisorAgreed ? "APPROVED" : "PENDING"}>
+                  {own.advisorAgreed
+                    ? "GVHD đã thống nhất"
+                    : "Chờ GVHD thống nhất"}
+                </Badge>
+                <Badge value={own.status} />
+              </div>
+              <h3>{own.title || "Chưa đặt tên đề tài"}</h3>
+              <p>
+                GVHD: {db.lecturers.find((l) => l.id === own.lecturerId)?.name || "—"}
+                {". "}
+                {!own.advisorAgreed
+                  ? "Hãy gặp GVHD để thống nhất tên đề tài. Sau khi GVHD xác nhận trên hệ thống, bạn mới nộp được đề cương."
+                  : own.status === "DRAFT" || own.status === "REVISION"
+                    ? "Hãy hoàn thiện đề cương và nộp cho nhóm xét duyệt."
+                    : "Đề cương đã được nộp. Theo dõi kết quả xét duyệt ở mục Đề cương."}
+              </p>
+            </div>
+            <div className="actions">
+              <Button variant="secondary" onClick={() => setPreview(own)}>
+                <Eye size={16} aria-hidden="true" />
+                Xem trước đề cương
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
+      {user.studentId && own ? null : !topics.length ? (
         <Card>
           <Empty
             title="Chưa có hồ sơ đề tài"

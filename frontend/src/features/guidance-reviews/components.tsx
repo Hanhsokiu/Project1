@@ -1,5 +1,5 @@
-import { Save } from "lucide-react";
-import React, { useState } from "react";
+import { ArrowRight, Check, ClipboardCheck, History, Save } from "lucide-react";
+import React, { useId, useState } from "react";
 import {
   ProgressReviewCreateSchema,
   ProgressReviewAmendSchema,
@@ -18,21 +18,44 @@ import type {
 } from "@doan/shared";
 import { Link } from "react-router-dom";
 import {
-  vietnamDate,
   fromVietnamInput,
   toVietnamInput,
   guidanceStatusLabel,
 } from "../guidance-tasks/components";
 import { getErrorMessage } from "../../shared/api/error-message";
+import {
+  Callout,
+  FieldRow,
+  FormField,
+  Pill,
+  Section,
+  decisionTone,
+  formatDateTime,
+  statusTone,
+  type Tone,
+} from "../review-groups/guidance-ui";
+import { Timeline } from "../review-groups/workflow-detail";
+
 export const progressDecisionLabel = (decision: string | null) =>
   decision
     ? ({ PASS: "Đạt", FAIL: "Không đạt", REVISION_REQUIRED: "Cần sửa" }[
         decision
       ] ?? decision)
     : "Chưa đánh giá";
+
+/** Nhãn màu của kết quả đánh giá: xanh = Đạt, vàng = Cần sửa, đỏ = Không đạt, xám = chưa đánh giá. */
+export function DecisionPill({ decision }: { decision: string | null }) {
+  return (
+    <Pill tone={decision ? (decisionTone[decision] ?? "neutral") : "neutral"}>
+      {progressDecisionLabel(decision)}
+    </Pill>
+  );
+}
+
+/** Nội dung nhật ký tại một thời điểm: đặt cạnh nhau "trước khi sửa" và "sau khi sửa" cho dễ so. */
 export function MeetingHistoryContent({ snapshot }: { snapshot: unknown }) {
   if (!snapshot || typeof snapshot !== "object")
-    return <p>Lịch sử cũ cần đối soát.</p>;
+    return <p className="wd-hint">Lịch sử cũ cần đối soát.</p>;
   const root = snapshot as Record<string, unknown>,
     parts =
       root.before && root.after
@@ -42,46 +65,79 @@ export function MeetingHistoryContent({ snapshot }: { snapshot: unknown }) {
           ]
         : [["Nội dung đã ghi nhận", root]];
   return (
-    <div className="space-y-3">
+    <div className={`wg-snapshots${parts.length > 1 ? " is-pair" : ""}`}>
       {parts.map(([label, value]) => {
         const v = value as Record<string, unknown>;
         return (
-          <div key={String(label)} className="rounded border p-3 text-sm">
-            <h4 className="font-semibold">{String(label)}</h4>
+          <section key={String(label)} className="wg-snapshot">
+            <h4>{String(label)}</h4>
             {typeof v.occurredAt === "string" && (
-              <p>{vietnamDate(v.occurredAt)}</p>
+              <p className="wg-snapshot-time">{formatDateTime(v.occurredAt)}</p>
             )}
             {typeof v.discussion === "string" && (
-              <p className="whitespace-pre-wrap break-words">
-                Nội dung: {v.discussion}
+              <p>
+                <b>Nội dung:</b> {v.discussion}
               </p>
             )}
             {typeof v.conclusion === "string" && (
-              <p className="whitespace-pre-wrap break-words">
-                Kết luận: {v.conclusion}
+              <p>
+                <b>Kết luận:</b> {v.conclusion}
               </p>
             )}
-          </div>
+          </section>
         );
       })}
     </div>
   );
 }
+
+type Decision = "PASS" | "FAIL" | "REVISION_REQUIRED";
+
+/** Ba kết quả, mỗi kết quả kèm một câu giải thích hệ quả để giảng viên mới không phải đoán. */
+const choices: Array<{
+  value: Decision;
+  label: string;
+  tone: string;
+  text: string;
+}> = [
+  {
+    value: "PASS",
+    label: "Đạt",
+    tone: "is-pass",
+    text: "Báo cáo đáp ứng yêu cầu. Nhiệm vụ được đánh dấu hoàn thành.",
+  },
+  {
+    value: "REVISION_REQUIRED",
+    label: "Cần sửa",
+    tone: "is-revision",
+    text: "Sinh viên sửa theo nhận xét rồi nộp lại trước hạn bạn đặt.",
+  },
+  {
+    value: "FAIL",
+    label: "Không đạt",
+    tone: "is-fail",
+    text: "Chưa đạt yêu cầu. Sinh viên chỉ nộp lại được khi bạn mở lại báo cáo.",
+  },
+];
+
 export function ProgressReviewForm({
   context,
   onSave,
   busy,
   amending = false,
+  onCancel,
 }: {
   context: ProgressReviewContext;
   onSave: (v: ProgressReviewCreate | ProgressReviewAmend) => void;
   busy: boolean;
   amending?: boolean;
+  /** Có thì hiện nút "Hủy" để thoát chế độ sửa mà không lưu. */
+  onCancel?: () => void;
 }) {
   const [taskRevision] = useState(context.taskRevision),
     [submissionRevision] = useState(context.submission.revision),
     [reviewRevision] = useState(context.effectiveReview?.revision ?? 0),
-    [decision, setDecision] = useState<"PASS" | "FAIL" | "REVISION_REQUIRED">(
+    [decision, setDecision] = useState<Decision>(
       context.effectiveReview?.decision ?? "REVISION_REQUIRED",
     ),
     [comment, setComment] = useState(context.effectiveReview?.comment ?? ""),
@@ -92,241 +148,433 @@ export function ProgressReviewForm({
         : "",
     ),
     [error, setError] = useState("");
+  const version = context.submission.versionNumber ?? "chưa đối soát";
+  const choiceId = useId();
   return (
-    <form
-      className="rg-panel p-5 space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setError("");
-        try {
-          const input = {
-            expectedTaskRevision: taskRevision,
-            expectedSubmissionRevision: submissionRevision,
-            decision,
-            comment,
-            revisionDueAt:
-              decision === "REVISION_REQUIRED" && revisionDueAt
-                ? fromVietnamInput(revisionDueAt)
-                : undefined,
-          };
-          if (decision === "REVISION_REQUIRED" && !revisionDueAt)
-            throw Error("Thiếu hạn sửa");
-          if (
-            !window.confirm("Xác nhận kết quả đánh giá cho đúng phiên bản này?")
-          )
-            return;
-          onSave(
-            amending
-              ? ProgressReviewAmendSchema.parse({
-                  ...input,
-                  expectedReviewRevision: reviewRevision,
-                  reason,
-                })
-              : ProgressReviewCreateSchema.parse(input),
-          );
-        } catch {
-          setError("Kiểm tra kết quả, nhận xét bắt buộc và lý do sửa.");
-        }
-      }}
+    <Section
+      icon={<ClipboardCheck size={20} />}
+      title={
+        amending ? "Sửa đánh giá có lưu lịch sử" : "Đánh giá lần nộp " + version
+      }
+      description={
+        amending
+          ? "Đánh giá cũ vẫn được giữ trong lịch sử cùng lý do bạn sửa."
+          : "Chọn một kết quả, viết nhận xét rồi bấm “Ghi nhận đánh giá”. Sinh viên sẽ được báo ngay."
+      }
     >
-      <h2 className="font-semibold">
-        {amending
-          ? "Sửa đánh giá có lưu lịch sử"
-          : "Đánh giá lần nộp " + context.submission.versionNumber}
-      </h2>
-      <label className="block">
-        Kết quả
-        <select
-          aria-label="Kết quả đánh giá"
-          value={decision}
-          onChange={(e) => setDecision(e.target.value as typeof decision)}
-          disabled={busy}
-          className="block mt-2 rounded border p-2"
-        >
-          <option value="PASS">Đạt</option>
-          <option value="FAIL">Không đạt</option>
-          <option value="REVISION_REQUIRED">Cần sửa</option>
-        </select>
-      </label>
-      <label className="block">
-        Nhận xét (bắt buộc khi Không đạt/Cần sửa)
-        <textarea
-          aria-label="Nhận xét đánh giá"
-          required={decision !== "PASS"}
-          maxLength={20000}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          disabled={busy}
-          className="block w-full mt-2 rounded border p-2"
-        />
-      </label>
-      {amending && (
-        <label className="block">
-          Lý do sửa đánh giá
-          <textarea
-            aria-label="Lý do sửa đánh giá"
-            required
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            disabled={busy}
-            className="block w-full mt-2 rounded border p-2"
-          />
-        </label>
-      )}
-      {decision === "REVISION_REQUIRED" && (
-        <label className="block">
-          Hạn sửa (Asia/Ho_Chi_Minh)
-          <input
-            aria-label="Hạn sửa"
-            type="datetime-local"
-            required
-            value={revisionDueAt}
-            disabled={busy}
-            className="block mt-2 rounded border p-2"
-            onChange={(e) => setRevisionDueAt(e.target.value)}
-          />
-        </label>
-      )}
-      <p className="text-sm text-slate-500">
-        Đang xét đúng lần nộp {context.submission.versionNumber}. Đạt hoàn thành
-        nhiệm vụ; Cần sửa cho phép nộp lại trước hạn sửa. Không đạt phải được mở
-        lại bằng thao tác riêng. Kết quả này không tính điểm tốt nghiệp hoặc
-        điều kiện bảo vệ.
-      </p>
-      <button
-        disabled={
-          busy ||
-          (decision !== "PASS" && !comment.trim()) ||
-          (decision === "REVISION_REQUIRED" && !revisionDueAt) ||
-          (amending && !reason.trim())
-        }
-        className="btn btn-primary rounded bg-blue-700 px-4 py-2 text-white action-with-icon"
+      <form
+        className="wg-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError("");
+          try {
+            const input = {
+              expectedTaskRevision: taskRevision,
+              expectedSubmissionRevision: submissionRevision,
+              decision,
+              comment,
+              revisionDueAt:
+                decision === "REVISION_REQUIRED" && revisionDueAt
+                  ? fromVietnamInput(revisionDueAt)
+                  : undefined,
+            };
+            if (decision === "REVISION_REQUIRED" && !revisionDueAt)
+              throw Error("Thiếu hạn sửa");
+            if (
+              !window.confirm(
+                "Xác nhận kết quả đánh giá cho đúng phiên bản này?",
+              )
+            )
+              return;
+            onSave(
+              amending
+                ? ProgressReviewAmendSchema.parse({
+                    ...input,
+                    expectedReviewRevision: reviewRevision,
+                    reason,
+                  })
+                : ProgressReviewCreateSchema.parse(input),
+            );
+          } catch {
+            setError("Kiểm tra kết quả, nhận xét bắt buộc và lý do sửa.");
+          }
+        }}
       >
-        <Save size={16} aria-hidden="true" />
-        {busy
-          ? "Đang lưu…"
-          : amending
-            ? "Lưu sửa đánh giá"
-            : "Ghi nhận đánh giá"}
-      </button>
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
-      )}
-    </form>
+        <div
+          className="wg-choices"
+          role="radiogroup"
+          aria-label="Kết quả đánh giá"
+        >
+          {choices.map((choice) => {
+            const selected = decision === choice.value;
+            return (
+              <label
+                key={choice.value}
+                className={`wg-choice ${choice.tone}${selected ? " is-selected" : ""}${busy ? " is-disabled" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="review-decision"
+                  aria-label={choice.label}
+                  aria-describedby={`${choiceId}-${choice.value}`}
+                  value={choice.value}
+                  checked={selected}
+                  disabled={busy}
+                  onChange={() => setDecision(choice.value)}
+                />
+                {selected && (
+                  <span className="wg-choice-check" aria-hidden="true">
+                    <Check size={14} />
+                  </span>
+                )}
+                <strong>{choice.label}</strong>
+                <span id={`${choiceId}-${choice.value}`}>{choice.text}</span>
+              </label>
+            );
+          })}
+        </div>
+        <FormField
+          label="Nhận xét gửi sinh viên"
+          required={decision !== "PASS"}
+          hint={
+            decision === "PASS"
+              ? "Không bắt buộc. Có thể ghi lời khen hoặc góp ý thêm."
+              : "Bắt buộc. Nói rõ chỗ nào cần sửa để sinh viên làm theo."
+          }
+          wide
+        >
+          <textarea
+            aria-label="Nhận xét đánh giá"
+            required={decision !== "PASS"}
+            maxLength={20000}
+            rows={5}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            disabled={busy}
+          />
+        </FormField>
+        {decision === "REVISION_REQUIRED" && (
+          <FormField
+            label="Hạn nộp bản sửa"
+            required
+            hint="Giờ Việt Nam (UTC+7). Sinh viên chỉ nộp lại được trước hạn này."
+          >
+            <input
+              aria-label="Hạn sửa"
+              type="datetime-local"
+              required
+              value={revisionDueAt}
+              disabled={busy}
+              onChange={(e) => setRevisionDueAt(e.target.value)}
+            />
+          </FormField>
+        )}
+        {amending && (
+          <FormField
+            label="Lý do sửa đánh giá"
+            required
+            hint="Lý do này được lưu trong lịch sử, bên cạnh đánh giá cũ."
+            wide
+          >
+            <textarea
+              aria-label="Lý do sửa đánh giá"
+              required
+              maxLength={2000}
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              disabled={busy}
+            />
+          </FormField>
+        )}
+        {error && (
+          <Callout tone="danger" role="alert">
+            {error}
+          </Callout>
+        )}
+        <div className="wg-form-foot">
+          <p className="wd-hint">
+            Bạn đang đánh giá đúng lần nộp {version}. Kết quả này không tính
+            điểm tốt nghiệp hoặc điều kiện bảo vệ.
+          </p>
+          <div className="wg-actionbar-buttons">
+            {onCancel && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={onCancel}
+              >
+                Hủy sửa
+              </button>
+            )}
+            <button
+              disabled={
+                busy ||
+                (decision !== "PASS" && !comment.trim()) ||
+                (decision === "REVISION_REQUIRED" && !revisionDueAt) ||
+                (amending && !reason.trim())
+              }
+              className="btn btn-primary action-with-icon"
+            >
+              <Save size={16} aria-hidden="true" />
+              {busy
+                ? "Đang lưu…"
+                : amending
+                  ? "Lưu sửa đánh giá"
+                  : "Ghi nhận đánh giá"}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Section>
   );
 }
+
 export function ProgressReviewHistory({
   reviews,
 }: {
   reviews: ProgressReviewView[];
 }) {
   return (
-    <section className="rg-panel p-5 space-y-4">
-      <h2 className="font-semibold">Lịch sử đánh giá lần nộp này</h2>
-      {!reviews.length && <p>Chưa có nhận xét đánh giá.</p>}
-      {reviews.map((r) => (
-        <article key={r.id} className="border-b pb-3 last:border-0">
-          <h3 className="font-semibold">
-            {progressDecisionLabel(r.decision)} ·{" "}
-            {r.state === "SUPERSEDED"
-              ? "Đã được sửa"
-              : "Kết luận của lần nộp này"}
-          </h3>
-          <p className="text-sm text-slate-500">
-            {r.reviewerName} · {vietnamDate(r.recordedAt)}
-          </p>
-          <p className="whitespace-pre-wrap break-words">
-            {r.comment ?? "Không có nhận xét bổ sung."}
-          </p>
-          {r.amendmentReason && (
-            <p className="whitespace-pre-wrap break-words">
-              Lý do sửa: {r.amendmentReason}
-            </p>
-          )}
-          {r.revisionDueAt && (
-            <p>Hạn sửa: {vietnamDate(r.revisionDueAt)} (UTC+7)</p>
-          )}
-        </article>
-      ))}
-    </section>
+    <Section
+      icon={<History size={20} />}
+      title="Lịch sử đánh giá lần nộp này"
+      description="Mỗi lần ghi nhận hoặc sửa đánh giá đều được lưu lại, không bị xóa."
+      aside={reviews.length ? <Pill>{reviews.length} lần ghi nhận</Pill> : null}
+    >
+      {!reviews.length && <p className="wd-note">Chưa có nhận xét đánh giá.</p>}
+      {!!reviews.length && (
+        <Timeline
+          label="Lịch sử đánh giá"
+          items={reviews.map((r) => ({
+            key: r.id,
+            tone:
+              r.state === "SUPERSEDED"
+                ? "idle"
+                : r.decision === "PASS"
+                  ? "done"
+                  : "warn",
+            title: progressDecisionLabel(r.decision),
+            chips: (
+              <Pill tone={r.state === "SUPERSEDED" ? "neutral" : "info"}>
+                {r.state === "SUPERSEDED"
+                  ? "Đã được sửa"
+                  : "Kết luận của lần nộp này"}
+              </Pill>
+            ),
+            meta: `${r.reviewerName} · ${formatDateTime(r.recordedAt)}`,
+            body: (
+              <>
+                <p className="wg-pre">
+                  {r.comment ?? "Không có nhận xét bổ sung."}
+                </p>
+                {r.amendmentReason && (
+                  <p className="wg-pre">
+                    <b>Lý do sửa:</b> {r.amendmentReason}
+                  </p>
+                )}
+                {r.revisionDueAt && (
+                  <p>
+                    <b>Hạn sửa:</b> {formatDateTime(r.revisionDueAt)}
+                  </p>
+                )}
+              </>
+            ),
+          }))}
+        />
+      )}
+    </Section>
   );
 }
+
+/** Màu viền trái của thẻ: xanh dương = đang chờ GVHD, xanh lá = Đạt, vàng = Cần sửa, đỏ = Không đạt/quá hạn. */
+function rowTone(r: GuidanceMonitorRow) {
+  if (r.decision === "PASS") return "is-done";
+  if (r.decision === "FAIL") return "is-overdue";
+  if (r.decision === "REVISION_REQUIRED") return "is-warn";
+  if (r.pendingReview) return "is-active";
+  return r.isOverdue ? "is-overdue" : "";
+}
+
+/** Các nhãn trạng thái của một dòng: dữ liệu cũ, trạng thái nhiệm vụ, quá hạn. */
+function RowPills({ r }: { r: GuidanceMonitorRow }) {
+  if (r.legacyUnknown)
+    return <Pill tone="neutral">Dữ liệu cũ cần đối soát</Pill>;
+  const tone: Tone = statusTone[r.status ?? ""] ?? "neutral";
+  return (
+    <>
+      <Pill tone={tone}>{guidanceStatusLabel(r.status ?? "")}</Pill>
+      {r.isOverdue && <Pill tone="danger">Quá hạn</Pill>}
+    </>
+  );
+}
+
+/**
+ * Hộp thư nhận xét dạng thẻ: mỗi bài nộp một thẻ, bài đang chờ có nút "Nhận xét ngay" nổi bật.
+ * Dùng cho giảng viên; Khoa dùng bảng ProgressTaskTable để quét nhanh nhiều dòng.
+ */
+export function ProgressTaskList({ rows }: { rows: GuidanceMonitorRow[] }) {
+  return (
+    <ul className="wg-tasks">
+      {rows.map((r) => (
+        <li
+          key={`${r.taskId}-${r.submissionId ?? "none"}`}
+          className={`wg-task ${rowTone(r)}`}
+        >
+          <div className="wg-task-main">
+            <h3 className="wg-task-title">{r.title}</h3>
+            <p className="wg-task-meta">
+              {r.studentName} · {r.studentCode} ·{" "}
+              {r.periodLabel ?? "Chưa cấu hình mốc"}
+            </p>
+          </div>
+          <div className="wg-task-side">
+            {r.pendingReview && <Pill tone="info">Chờ nhận xét</Pill>}
+            {r.decision && <DecisionPill decision={r.decision} />}
+            <RowPills r={r} />
+            {r.submissionId ? (
+              <Link
+                className={`btn ${r.pendingReview ? "btn-primary" : "btn-secondary"}`}
+                to={`/guidance/review/${r.submissionId}`}
+              >
+                {r.pendingReview ? "Nhận xét ngay" : "Xem kết quả"}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link
+                className="btn btn-secondary"
+                to={`/guidance/tasks/${r.taskId}`}
+              >
+                Xem nhiệm vụ
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+          <p className="wg-task-foot">
+            <span>
+              {r.submissionId
+                ? `Lần nộp ${r.versionNumber ?? "chưa đối soát"}`
+                : r.legacyUnknown
+                  ? "Chưa xác định bài nộp"
+                  : "Chưa nộp"}
+            </span>
+            <span>
+              Hạn nhiệm vụ: <b>{formatDateTime(r.dueDate)}</b>
+            </span>
+            <span>
+              GVHD: {r.advisorName ?? "Chưa xác định phân công chính thức"}
+            </span>
+            {r.submissionId && (
+              <Link
+                className="wg-inline-link"
+                to={`/guidance/tasks/${r.taskId}`}
+              >
+                Xem nhiệm vụ
+              </Link>
+            )}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Bảng theo dõi cho Khoa: nhiều dòng, quét nhanh trạng thái; trên điện thoại tự chuyển thành thẻ. */
 export function ProgressTaskTable({ rows }: { rows: GuidanceMonitorRow[] }) {
   return (
-    <div className="rg-panel overflow-x-auto">
-      <table className="w-full min-w-[700px] text-sm responsive-table">
+    <div className="wg-table-wrap">
+      <table className="wg-table responsive-table">
         <thead>
-          <tr className="border-b text-left">
-            <th className="p-3">Sinh viên / nhiệm vụ</th>
-            <th className="p-3">GVHD / mốc</th>
-            <th className="p-3">Trạng thái</th>
-            <th className="p-3">Bài nộp</th>
+          <tr>
+            <th>Sinh viên</th>
+            <th>Nhiệm vụ / mốc</th>
+            <th>GVHD</th>
+            <th>Trạng thái</th>
+            <th>Bài nộp</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.taskId} className="border-b">
-              <td className="p-3" data-label="Sinh viên / nhiệm vụ">
-                <p>
-                  {r.studentName} · {r.studentCode}
-                </p>
-                <Link
-                  className="text-blue-700"
-                  to={`/guidance/tasks/${r.taskId}`}
-                >
-                  {r.title}
-                </Link>
+            <tr key={r.taskId}>
+              <td data-label="Sinh viên">
+                <div>
+                  <strong>{r.studentName}</strong>
+                  <small>{r.studentCode}</small>
+                </div>
               </td>
-              <td className="p-3" data-label="GVHD / mốc">
-                {r.advisorName ?? "Chưa xác định phân công chính thức"}
-                <p>{r.periodLabel ?? "Chưa cấu hình"}</p>
+              <td data-label="Nhiệm vụ / mốc">
+                <div>
+                  <Link
+                    className="wg-inline-link"
+                    to={`/guidance/tasks/${r.taskId}`}
+                  >
+                    {r.title}
+                  </Link>
+                  <small>{r.periodLabel ?? "Chưa cấu hình"}</small>
+                </div>
               </td>
-              <td className="p-3" data-label="Trạng thái">
-                {r.legacyUnknown
-                  ? "Dữ liệu cũ cần đối soát"
-                  : guidanceStatusLabel(r.status ?? "")}
-                <p>{r.isOverdue ? "Quá hạn" : ""}</p>
+              <td data-label="GVHD">
+                <div>
+                  {r.advisorName ?? "Chưa xác định phân công chính thức"}
+                </div>
               </td>
-              <td className="p-3" data-label="Bài nộp">
-                {r.submissionId ? (
-                  <>
-                    <Link
-                      className="text-blue-700 underline"
-                      to={`/guidance/review/${r.submissionId}`}
-                    >
-                      Xem lần nộp {r.versionNumber}
-                    </Link>
-                    <p>{progressDecisionLabel(r.decision)}</p>
-                  </>
-                ) : r.legacyUnknown ? (
-                  "Chưa xác định"
-                ) : (
-                  "Chưa nộp"
-                )}
+              <td data-label="Trạng thái">
+                <div>
+                  <RowPills r={r} />
+                </div>
+              </td>
+              <td data-label="Bài nộp">
+                <div>
+                  {r.submissionId ? (
+                    <>
+                      <Link
+                        className="wg-inline-link"
+                        to={`/guidance/review/${r.submissionId}`}
+                      >
+                        Xem lần nộp {r.versionNumber}
+                      </Link>
+                      <small>
+                        {r.pendingReview ? (
+                          <Pill tone="info">Chờ nhận xét</Pill>
+                        ) : (
+                          <DecisionPill decision={r.decision} />
+                        )}
+                      </small>
+                    </>
+                  ) : r.legacyUnknown ? (
+                    "Chưa xác định"
+                  ) : (
+                    <Pill tone="neutral">Chưa nộp</Pill>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       {!rows.length && (
-        <p className="p-5">Không có nhiệm vụ trong phạm vi và bộ lọc.</p>
+        <p className="wg-table-empty">
+          Không có nhiệm vụ trong phạm vi và bộ lọc.
+        </p>
       )}
     </div>
   );
 }
+
 export function GuidanceMeetingForm({
   planRevision,
   meeting,
   onSave,
   busy,
+  onCancel,
 }: {
   planRevision: number;
   meeting?: GuidanceMeetingView;
   onSave: (v: GuidanceMeetingCreate | GuidanceMeetingAmend) => void;
   busy: boolean;
+  /** Có thì hiện nút "Hủy sửa" khi đang sửa một buổi đã ghi. */
+  onCancel?: () => void;
 }) {
   const [revision] = useState(meeting?.revision ?? planRevision),
     [occurredAt, setOccurredAt] = useState(
@@ -341,120 +589,164 @@ export function GuidanceMeetingForm({
     [reason, setReason] = useState(""),
     [error, setError] = useState("");
   return (
-    <form
-      className="rg-panel p-5 space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        try {
-          const fields = {
-            occurredAt: fromVietnamInput(occurredAt),
-            mode,
-            location,
-            discussion,
-            conclusion,
-          };
-          onSave(
-            meeting
-              ? GuidanceMeetingAmendSchema.parse({
-                  ...fields,
-                  expectedRevision: revision,
-                  reason,
-                })
-              : GuidanceMeetingCreateSchema.parse({
-                  ...fields,
-                  expectedPlanRevision: revision,
-                }),
-          );
-        } catch (e) {
-          setError(getErrorMessage(e, "Kiểm tra nhật ký."));
-        }
-      }}
+    <Section
+      icon={<ClipboardCheck size={20} />}
+      title={meeting ? "Sửa nhật ký có lưu lịch sử" : "Ghi nhận buổi hướng dẫn"}
+      description={
+        meeting
+          ? "Nội dung cũ vẫn được giữ trong lịch sử cùng lý do bạn sửa."
+          : "Ghi lại buổi gặp để hai bên cùng xem lại: thời gian, nội dung đã trao đổi và việc tiếp theo."
+      }
     >
-      <h2 className="font-semibold">
-        {meeting ? "Sửa nhật ký có lưu lịch sử" : "Ghi nhận buổi hướng dẫn"}
-      </h2>
-      <label className="block">
-        Thời gian thực tế (UTC+7)
-        <input
-          aria-label="Thời gian buổi hướng dẫn"
-          type="datetime-local"
-          required
-          value={occurredAt}
-          onChange={(e) => setOccurredAt(e.target.value)}
-          className="block mt-2 rounded border p-2"
-        />
-      </label>
-      <label className="block">
-        Hình thức
-        <select
-          aria-label="Hình thức hướng dẫn"
-          value={mode}
-          onChange={(e) => setMode(e.target.value as typeof mode)}
-          className="block mt-2 rounded border p-2"
-        >
-          <option value="IN_PERSON">Trực tiếp</option>
-          <option value="ONLINE">Trực tuyến</option>
-        </select>
-      </label>
-      <label className="block">
-        Địa điểm / thông tin kết nối
-        <input
-          aria-label="Địa điểm hướng dẫn"
-          maxLength={1000}
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          className="block w-full mt-2 rounded border p-2"
-        />
-      </label>
-      <label className="block">
-        Nội dung trao đổi
-        <textarea
-          aria-label="Nội dung trao đổi"
-          required
-          maxLength={20000}
-          value={discussion}
-          onChange={(e) => setDiscussion(e.target.value)}
-          className="block w-full mt-2 rounded border p-2"
-        />
-      </label>
-      <label className="block">
-        Kết luận / việc tiếp theo
-        <textarea
-          aria-label="Kết luận hướng dẫn"
-          required
-          maxLength={20000}
-          value={conclusion}
-          onChange={(e) => setConclusion(e.target.value)}
-          className="block w-full mt-2 rounded border p-2"
-        />
-      </label>
-      {meeting && (
-        <label className="block">
-          Lý do sửa nhật ký
-          <textarea
-            aria-label="Lý do sửa nhật ký"
-            required
-            maxLength={2000}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="block w-full mt-2 rounded border p-2"
-          />
-        </label>
-      )}
-      <button
-        disabled={busy}
-        className="btn btn-primary rounded bg-blue-700 px-4 py-2 text-white action-with-icon"
+      <form
+        className="wg-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError("");
+          try {
+            const fields = {
+              occurredAt: fromVietnamInput(occurredAt),
+              mode,
+              location,
+              discussion,
+              conclusion,
+            };
+            onSave(
+              meeting
+                ? GuidanceMeetingAmendSchema.parse({
+                    ...fields,
+                    expectedRevision: revision,
+                    reason,
+                  })
+                : GuidanceMeetingCreateSchema.parse({
+                    ...fields,
+                    expectedPlanRevision: revision,
+                  }),
+            );
+          } catch (e) {
+            setError(getErrorMessage(e, "Kiểm tra nhật ký."));
+          }
+        }}
       >
-        <Save size={16} aria-hidden="true" />
-        {busy
-          ? "Đang lưu…"
-          : meeting
-            ? "Lưu sửa nhật ký"
-            : "Lưu buổi hướng dẫn"}
-      </button>
-      {error && (
-        <p role="alert">Kiểm tra thời gian, nội dung, kết luận và lý do sửa.</p>
-      )}
-    </form>
+        <FieldRow>
+          <FormField
+            label="Thời gian thực tế"
+            required
+            hint="Giờ Việt Nam (UTC+7)."
+          >
+            <input
+              aria-label="Thời gian buổi hướng dẫn"
+              type="datetime-local"
+              required
+              value={occurredAt}
+              onChange={(e) => setOccurredAt(e.target.value)}
+            />
+          </FormField>
+          <FormField label="Hình thức" hint="Gặp trực tiếp hay trực tuyến.">
+            <select
+              aria-label="Hình thức hướng dẫn"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as typeof mode)}
+            >
+              <option value="IN_PERSON">Trực tiếp</option>
+              <option value="ONLINE">Trực tuyến</option>
+            </select>
+          </FormField>
+        </FieldRow>
+        <FormField
+          label="Địa điểm / thông tin kết nối"
+          hint="Ví dụ: phòng 301 nhà A2, hoặc đường dẫn cuộc họp trực tuyến."
+          wide
+        >
+          <input
+            aria-label="Địa điểm hướng dẫn"
+            maxLength={1000}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+        </FormField>
+        <FormField
+          label="Nội dung trao đổi"
+          required
+          hint="Hai bên đã trao đổi những vấn đề gì?"
+          wide
+        >
+          <textarea
+            aria-label="Nội dung trao đổi"
+            required
+            maxLength={20000}
+            rows={4}
+            value={discussion}
+            onChange={(e) => setDiscussion(e.target.value)}
+          />
+        </FormField>
+        <FormField
+          label="Kết luận / việc tiếp theo"
+          required
+          hint="Hai bên thống nhất điều gì, sinh viên cần làm gì tiếp?"
+          wide
+        >
+          <textarea
+            aria-label="Kết luận hướng dẫn"
+            required
+            maxLength={20000}
+            rows={4}
+            value={conclusion}
+            onChange={(e) => setConclusion(e.target.value)}
+          />
+        </FormField>
+        {meeting && (
+          <FormField
+            label="Lý do sửa nhật ký"
+            required
+            hint="Lý do này được lưu trong lịch sử thay đổi."
+            wide
+          >
+            <textarea
+              aria-label="Lý do sửa nhật ký"
+              required
+              maxLength={2000}
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </FormField>
+        )}
+        {error && (
+          <Callout tone="danger" role="alert">
+            Kiểm tra thời gian, nội dung, kết luận và lý do sửa.
+          </Callout>
+        )}
+        <div className="wg-form-foot">
+          <p className="wd-hint">
+            Các mục có dấu * là bắt buộc. Nhật ký đã lưu có thể sửa sau, mọi lần
+            sửa đều được ghi lại.
+          </p>
+          <div className="wg-actionbar-buttons">
+            {onCancel && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={onCancel}
+              >
+                Hủy sửa
+              </button>
+            )}
+            <button
+              disabled={busy}
+              className="btn btn-primary action-with-icon"
+            >
+              <Save size={16} aria-hidden="true" />
+              {busy
+                ? "Đang lưu…"
+                : meeting
+                  ? "Lưu sửa nhật ký"
+                  : "Lưu buổi hướng dẫn"}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Section>
   );
 }

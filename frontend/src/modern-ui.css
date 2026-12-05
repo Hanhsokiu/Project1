@@ -1,0 +1,935 @@
+/*
+ * Giao diện hiện đại — theo mẫu thiết kế "Đăng ký hướng đồ án & GVHD".
+ * Chỉ là lớp trình bày (CSS), nạp SAU ux-refresh.css trong main.tsx.
+ * Không đổi dữ liệu, API hay phân quyền. Xóa file này và dòng import là quay về như cũ.
+ */
+
+/* ---------- 1. Bảng màu: navy sâu + vàng UTC, nền xanh rất nhạt ---------- */
+:root {
+  --utc-navy-950: #001a40;
+  --utc-navy-900: #00235a;
+  --utc-navy-800: #0a3a80;
+  --utc-sidebar-active: #174f9f;
+  --utc-canvas: #f3f6fc;
+  --utc-border: #e0e8f5;
+  --utc-text-primary: #0e1f44;
+  --utc-text-secondary: #46597b;
+  --utc-text-muted: #576a89;
+  --utc-radius-small: 8px;
+  --utc-radius-control: 12px;
+  --utc-radius-card: 18px;
+  --utc-radius-dialog: 22px;
+  --utc-shadow-card: var(--m-shadow);
+  --ux-card-shadow: var(--m-shadow);
+
+  --m-navy: #00235a;
+  --m-navy-deep: #001a40;
+  --m-btn-from: #0d4fae;
+  --m-btn-to: #06306b;
+  --m-gold: #f5c542;
+  --m-gold-deep: #e3a50a;
+  --m-gold-ink: #3d2a00;
+  --m-line: #e0e8f5;
+  --m-line-strong: #c6d4ec;
+  --m-radius: 18px;
+  --m-radius-lg: 24px;
+  --m-shadow: 0 1px 2px rgb(8 32 80 / 4%), 0 14px 34px -14px rgb(8 32 80 / 16%);
+  --m-shadow-sm: 0 1px 2px rgb(8 32 80 / 5%), 0 6px 16px -8px rgb(8 32 80 / 14%);
+  --m-shadow-btn: 0 8px 18px -8px rgb(6 48 107 / 60%);
+  --m-ring: 0 0 0 4px rgb(27 85 196 / 16%);
+}
+
+/* ---------- 2. Nền trang & chữ ---------- */
+body {
+  background: var(--utc-canvas);
+}
+.app-shell.utc-shell {
+  background:
+    radial-gradient(1100px 360px at 72% -90px, #dfeaff 0%, rgb(223 234 255 / 0%) 72%),
+    var(--utc-canvas);
+}
+.app-shell.utc-shell .page-content {
+  padding: 24px 32px 48px;
+}
+.utc-shell ::selection {
+  background: #cfe0ff;
+  color: var(--m-navy-deep);
+}
+
+/* ---------- 3. Thanh bên: navy, sóng vàng, ô tìm kiếm, mục đang chọn viền vàng ---------- */
+@media (min-width: 1024px) {
+  .app-shell.utc-shell:not(.sidebar-collapsed) {
+    --sidebar-width: 276px;
+  }
+}
+.app-shell.utc-shell .sidebar {
+  background:
+    radial-gradient(460px 260px at 100% 0%, rgb(36 100 196 / 34%), transparent 70%),
+    linear-gradient(180deg, #001a40 0%, #001f4c 46%, #002a5e 100%);
+  border: 0;
+  box-shadow: 10px 0 36px -20px rgb(0 18 56 / 70%);
+}
+/* Thương hiệu + sóng vàng */
+.app-shell.utc-shell .sidebar .brand {
+  position: relative;
+  align-items: flex-start;
+  min-height: 118px;
+  padding: 20px 18px 46px;
+  gap: 12px;
+}
+.app-shell.utc-shell .sidebar .brand::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 46px;
+  background: url("/brand/utc-ribbon.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.app-shell.utc-shell .sidebar .utc-seal {
+  width: 62px;
+  height: 62px;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 35%));
+}
+.app-shell.utc-shell .sidebar .brand strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.app-shell.utc-shell .sidebar .brand small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #dbe8fb;
+}
+.app-shell.utc-shell .sidebar .brand b {
+  display: block;
+  margin-top: 2px;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--m-gold);
+}
+/* Ô tìm kiếm chức năng */
+.app-shell.utc-shell .sidebar .sidebar-search {
+  position: relative;
+  flex-shrink: 0;
+  margin: 6px 16px 4px;
+}
+.app-shell.utc-shell .sidebar .sidebar-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: #e6efff;
+  pointer-events: none;
+}
+.app-shell.utc-shell .sidebar .sidebar-search .sidebar-search-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 54px 8px 38px;
+  border: 1px solid rgb(143 178 235 / 30%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+}
+.app-shell.utc-shell .sidebar .sidebar-search .sidebar-search-input::placeholder {
+  color: #cfe0fa;
+  opacity: 1;
+}
+.app-shell.utc-shell .sidebar .sidebar-search .sidebar-search-input:hover {
+  background: rgb(255 255 255 / 11%);
+}
+.app-shell.utc-shell .sidebar .sidebar-search .sidebar-search-input:focus {
+  border-color: var(--m-gold);
+  background: rgb(255 255 255 / 13%);
+  box-shadow: 0 0 0 3px rgb(245 197 66 / 28%);
+  outline: none;
+}
+.app-shell.utc-shell .sidebar .sidebar-search .sidebar-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+.app-shell.utc-shell .sidebar .sidebar-search kbd {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 12%);
+  color: #e6efff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.app-shell.utc-shell .sidebar .sidebar-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  transform: translateY(-50%);
+  border-radius: 10px;
+  color: #e6efff;
+}
+.app-shell.utc-shell .sidebar .sidebar-search-clear:hover {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+/* Không gian làm việc + vai trò */
+.app-shell.utc-shell .sidebar .sidebar-context {
+  display: block;
+  margin: 8px 16px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.app-shell.utc-shell .sidebar .sidebar-context-label {
+  display: block;
+  margin: 8px 4px 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .sidebar .sidebar-context-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid rgb(120 170 245 / 40%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(47 111 224 / 40%), rgb(20 70 160 / 40%));
+  color: #fff;
+}
+.app-shell.utc-shell .sidebar .sidebar-context-pill strong {
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .sidebar .sidebar-context-pill > svg {
+  flex-shrink: 0;
+  color: #fff;
+}
+/* Danh sách chức năng */
+.app-shell.utc-shell .sidebar .sidebar-nav {
+  padding: 4px 16px 12px;
+  scrollbar-color: rgb(120 170 245 / 40%) transparent;
+}
+.app-shell.utc-shell .sidebar .nav-group {
+  margin-bottom: 2px;
+}
+.app-shell.utc-shell .sidebar .nav-group-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 10px 6px 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.app-shell.utc-shell .sidebar .nav-group-toggle:hover {
+  color: var(--m-gold);
+}
+.app-shell.utc-shell .sidebar .nav-group-toggle svg {
+  color: rgb(255 255 255 / 55%);
+}
+.app-shell.utc-shell .sidebar .nav-group-title {
+  min-height: 40px;
+  margin: 0;
+  cursor: default;
+}
+.app-shell.utc-shell .sidebar .nav-item {
+  min-height: 46px;
+  margin: 2px 0;
+  padding: 8px 14px;
+  gap: 14px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  color: #eaf2ff;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.app-shell.utc-shell .sidebar .nav-item svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+  opacity: 0.95;
+}
+.app-shell.utc-shell .sidebar .nav-item:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #fff;
+}
+.app-shell.utc-shell .sidebar .nav-item.active {
+  border-color: var(--m-gold);
+  background: linear-gradient(180deg, rgb(47 111 224 / 38%), rgb(20 70 160 / 38%));
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 60%);
+}
+.app-shell.utc-shell .sidebar .nav-item.active svg {
+  color: var(--m-gold);
+}
+.app-shell.utc-shell .sidebar .nav-item.active::before {
+  display: none;
+}
+.app-shell.utc-shell .sidebar .nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--m-gold);
+  color: var(--m-gold-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.app-shell.utc-shell .sidebar .nav-empty {
+  margin: 12px 6px;
+  color: #dbe8fb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+/* Thẻ người dùng */
+.app-shell.utc-shell .sidebar .sidebar-footer {
+  flex-shrink: 0;
+  margin: 4px 12px 0;
+  padding: 10px 6px 10px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 5%);
+}
+.app-shell.utc-shell .sidebar .sidebar-footer .avatar {
+  width: 44px;
+  height: 44px;
+  background: #d6e7ff;
+  color: #0a3a80;
+  font-size: 14px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .sidebar .sidebar-footer .person strong {
+  max-width: 132px;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .sidebar .sidebar-footer .person small {
+  color: #cfe0fa;
+  font-size: 13px;
+}
+/* Hình khuôn viên cuối thanh bên */
+.app-shell.utc-shell .sidebar .utc-campus-panel {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 112px;
+  margin-top: 6px;
+  background:
+    linear-gradient(180deg, #002a5e 0%, rgb(0 42 94 / 0%) 46%),
+    url("/brand/utc-campus-banner.jpg") 64% 54% / cover no-repeat;
+}
+.app-shell.utc-shell .sidebar .utc-campus-panel::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 34px;
+  background: url("/brand/utc-ribbon.svg") center / 100% 100% no-repeat;
+  transform: scaleY(-1);
+}
+@media (max-height: 860px) {
+  .app-shell.utc-shell .sidebar .utc-campus-panel {
+    display: none;
+  }
+}
+.app-shell.utc-shell .sidebar .sidebar-collapse {
+  margin: 0 16px 10px;
+  color: #cfe0fa;
+  font-size: 13px;
+}
+.app-shell.utc-shell .sidebar .sidebar-collapse:hover {
+  background: rgb(255 255 255 / 9%);
+  color: #fff;
+}
+@media (min-width: 1024px) {
+  .app-shell.utc-shell.sidebar-collapsed .sidebar :is(.sidebar-search, .sidebar-context, .nav-group-toggle, .nav-badge, .nav-empty),
+  .app-shell.utc-shell.sidebar-collapsed .sidebar .brand::after {
+    display: none;
+  }
+  .app-shell.utc-shell.sidebar-collapsed .sidebar .sidebar-footer {
+    margin-inline: 8px;
+    padding: 8px 4px;
+  }
+  .app-shell.utc-shell.sidebar-collapsed .sidebar .nav-item {
+    justify-content: center;
+    padding: 8px;
+  }
+}
+
+/* ---------- 4. Thanh trên: kính mờ, ô chọn đợt dạng viên thuốc, thẻ người dùng ---------- */
+.app-shell.utc-shell .app-main .topbar {
+  height: 68px;
+  min-height: 68px;
+  padding-inline: 28px;
+  gap: 16px;
+  background: rgb(255 255 255 / 84%);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1px solid var(--m-line);
+  box-shadow: 0 10px 28px -24px rgb(8 32 80 / 40%);
+}
+.app-shell.utc-shell .app-main .breadcrumbs {
+  font-size: 14px;
+  color: #3c4f72;
+}
+.app-shell.utc-shell .app-main .breadcrumbs > a {
+  padding: 6px;
+  border-radius: 10px;
+  color: var(--m-navy);
+}
+.app-shell.utc-shell .app-main .breadcrumbs > svg {
+  color: #8da0bf;
+}
+.app-shell.utc-shell .app-main .breadcrumbs [aria-current] {
+  color: var(--m-navy-deep);
+  font-weight: 700;
+}
+.app-shell.utc-shell .app-main .term-picker-wrap {
+  gap: 0;
+  padding: 3px 6px 3px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.app-shell.utc-shell .app-main .term-picker-label {
+  margin-right: 10px;
+  padding-right: 12px;
+  border-right: 1px solid var(--m-line);
+  color: var(--utc-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.app-shell.utc-shell .app-main .topbar .term-picker {
+  min-height: 40px !important;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--m-navy-deep);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .app-main .topbar .term-picker:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 1px;
+}
+/* Chưa có danh sách để chọn (đang tải / chưa có đợt / lỗi): chữ mờ, không giả làm ô đang chọn được. */
+.app-shell.utc-shell .app-main .topbar .term-picker:disabled {
+  color: var(--utc-text-muted);
+  cursor: default;
+  opacity: 1;
+}
+.app-shell.utc-shell .app-main .topbar-divider {
+  display: none;
+}
+.app-shell.utc-shell .app-main .topbar .icon-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: var(--m-navy);
+}
+.app-shell.utc-shell .app-main .topbar .icon-btn:hover {
+  background: #eaf1ff;
+}
+.app-shell.utc-shell .app-main .topbar .notification-dot {
+  top: 9px;
+  right: 10px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff;
+  background: #ee3b2f;
+}
+.app-shell.utc-shell .app-main .topbar-profile {
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 999px;
+  color: inherit;
+}
+.app-shell.utc-shell .app-main .topbar-profile:hover {
+  background: #eef4ff;
+}
+.app-shell.utc-shell .app-main .topbar-profile .avatar {
+  width: 44px;
+  height: 44px;
+  background: #d6e7ff;
+  color: var(--m-navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .app-main .topbar-profile .person strong {
+  color: var(--m-navy-deep);
+  font-size: 15px;
+  font-weight: 700;
+}
+.app-shell.utc-shell .app-main .topbar-profile .person small {
+  color: var(--utc-text-secondary);
+  font-size: 13px;
+}
+.app-shell.utc-shell .app-main .topbar-profile-chevron {
+  flex-shrink: 0;
+  color: var(--m-navy);
+}
+
+/* ---------- 5. Đầu trang (hero): chữ lớn bên trái, ảnh khuôn viên mờ dần bên phải ---------- */
+.utc-shell :is(.utc-page-heading, .workflow-page-heading) {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 128px;
+  padding: 24px 30px;
+  margin-bottom: 22px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-lg);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+.utc-shell .workflow-page-heading {
+  display: block;
+  max-width: none;
+}
+.utc-shell :is(.utc-page-heading, .workflow-page-heading)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(98deg, #fff 0%, #fff 42%, rgb(255 255 255 / 78%) 60%, rgb(255 255 255 / 0%) 88%),
+    url("/brand/utc-campus-banner.jpg") 100% 34% / 62% auto no-repeat;
+}
+.utc-shell :is(.utc-page-heading, .workflow-page-heading) > div:first-child,
+.utc-shell .workflow-page-heading > * {
+  position: relative;
+  max-width: min(100%, 620px);
+}
+.utc-shell :is(.utc-page-heading, .workflow-page-heading) h1 {
+  font-size: clamp(26px, 2.5vw, 34px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--m-navy-deep);
+}
+.utc-shell :is(.utc-page-heading, .workflow-page-heading) :is(.muted, p:not(.eyebrow)) {
+  margin-top: 8px;
+  color: var(--utc-text-secondary);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.utc-shell :is(.eyebrow, .workflow-eyebrow) {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff4cf;
+  color: #7a5200;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+.utc-shell .utc-page-heading .page-actions {
+  align-self: flex-start;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 84%);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--m-shadow-sm);
+}
+.utc-shell :is(.utc-page-heading, .workflow-page-heading) h1 {
+  text-wrap: balance;
+}
+@media (max-width: 1279px) {
+  /* Cỡ vừa: ảnh nhỏ hơn và chữ chỉ chiếm ~58% bề ngang để không đè lên ảnh. */
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading)::before {
+    background:
+      linear-gradient(98deg, #fff 0%, #fff 52%, rgb(255 255 255 / 72%) 64%, rgb(255 255 255 / 0%) 90%),
+      url("/brand/utc-campus-banner.jpg") 100% 34% / 56% auto no-repeat;
+  }
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading) > div:first-child,
+  .utc-shell .workflow-page-heading > * {
+    max-width: 58%;
+  }
+}
+@media (max-width: 639px) {
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading) {
+    min-height: 0;
+    padding: 18px 18px;
+    margin-bottom: 16px;
+    border-radius: 20px;
+  }
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading)::before {
+    background: linear-gradient(180deg, #fff 0%, #f4f8ff 100%);
+  }
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading) > div:first-child,
+  .utc-shell .workflow-page-heading > * {
+    max-width: 100%;
+  }
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading) h1 {
+    font-size: 24px;
+  }
+}
+
+/* ---------- 6. Thẻ ---------- */
+.utc-shell :is(.card, .stat-card, .rg-panel, .rg-stat) {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+.utc-shell :is(.card, .stat-card):hover {
+  box-shadow: var(--m-shadow);
+}
+.utc-shell .card-heading {
+  padding: 18px 22px;
+  border-bottom: 1px solid #edf2fa;
+}
+.utc-shell .card-heading h2 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.utc-shell .card-body {
+  padding: 22px;
+}
+/* Khung "Chuyển trạng thái đợt" trong thẻ Thông tin đợt: chỉ hiện khi đợt còn bước để chuyển. */
+.utc-shell .term-next-steps {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #edf2fa;
+}
+.utc-shell .term-next-steps-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--utc-text-muted);
+}
+.utc-shell .stat-card .stat-icon {
+  border-radius: 14px;
+}
+.utc-shell .quick-link {
+  border-radius: 16px;
+  border-color: var(--m-line);
+  background: #fff;
+}
+/* Cột nhãn đủ rộng để "Thời gian đăng ký" không bị ngắt thành hai dòng. */
+.utc-shell .ux-facts > div {
+  grid-template-columns: 132px minmax(0, 1fr);
+}
+@media (max-width: 359px) {
+  .utc-shell .ux-facts > div {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+}
+
+/* ---------- 7. Nút ---------- */
+.utc-shell .btn {
+  min-height: 46px;
+  padding-inline: 20px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.utc-shell .btn-primary {
+  border: 1px solid #0a3d85;
+  background: linear-gradient(135deg, var(--m-btn-from), var(--m-btn-to));
+  color: #fff;
+  box-shadow: var(--m-shadow-btn);
+}
+.utc-shell .btn-primary:hover:not(:disabled) {
+  border-color: #0a3d85;
+  background: linear-gradient(135deg, #1260c8, #073a82);
+  box-shadow: 0 12px 24px -10px rgb(6 48 107 / 70%);
+}
+.utc-shell .btn-primary .btn-spinner {
+  color: #fff;
+}
+.utc-shell .btn-secondary {
+  border: 1px solid var(--m-line-strong);
+  background: #fff;
+  color: var(--m-navy);
+  box-shadow: 0 1px 2px rgb(8 32 80 / 5%);
+}
+.utc-shell .btn-secondary:hover:not(:disabled) {
+  border-color: #8fb0ea;
+  background: #f1f6ff;
+}
+.utc-shell .btn-ghost {
+  border-radius: 14px;
+  color: var(--m-navy);
+}
+.utc-shell .btn-ghost:hover:not(:disabled) {
+  background: #eaf1ff;
+  color: var(--m-navy);
+}
+.utc-shell .btn-danger {
+  border: 1px solid #f4c3c9;
+  background: #fff1f2;
+  color: #b4232f;
+}
+.utc-shell .btn-danger:hover:not(:disabled) {
+  background: #ffe3e6;
+  border-color: #ee9ba5;
+}
+.utc-shell .btn:disabled {
+  border-color: #e3eaf5;
+  background: #eef2f8;
+  color: #8190aa;
+  box-shadow: none;
+}
+/* Đang xử lý (vừa disabled vừa aria-busy): giữ nguyên màu nút để vòng quay vẫn nhìn rõ. */
+.utc-shell .btn-primary[aria-busy="true"]:disabled {
+  border-color: #0a3d85;
+  background: linear-gradient(135deg, var(--m-btn-from), var(--m-btn-to));
+  box-shadow: var(--m-shadow-btn);
+}
+.utc-shell .btn-secondary[aria-busy="true"]:disabled {
+  border-color: var(--m-line-strong);
+  background: #fff;
+}
+.utc-shell .btn-secondary .btn-spinner {
+  color: var(--m-navy);
+}
+/* Nút trong hộp thoại có độ rộng cố định để "Xác nhận" ↔ "Đang xử lý…" không làm nút co giãn. */
+.utc-shell .dialog-actions .btn {
+  min-inline-size: 164px;
+  max-inline-size: 100%;
+}
+@media (max-width: 479px) {
+  /* Điện thoại: nút xếp dọc, rộng bằng hộp thoại, nút chính ở trên. */
+  .utc-shell .dialog-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .utc-shell .dialog-actions .btn {
+    width: 100%;
+    min-inline-size: 0;
+  }
+}
+.utc-shell .icon-btn {
+  border-radius: 12px;
+}
+.utc-shell :is(.btn, .icon-btn):focus-visible {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+
+/* ---------- 8. Ô nhập liệu ---------- */
+/* Độ ưu tiên (0,4,0): thắng utc-theme/design-system nhưng để các ô riêng (tìm kiếm thanh bên, ô trong thẻ…) ghi đè được. */
+.utc-shell.utc-shell.utc-shell :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+  min-height: 46px;
+  border-color: var(--m-line-strong);
+  border-radius: 14px;
+  background-color: #fff;
+}
+.utc-shell.utc-shell.utc-shell :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]):hover:not(:disabled) {
+  border-color: #8fb0ea;
+}
+.utc-shell.utc-shell.utc-shell :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus {
+  border-color: var(--utc-blue-700);
+  box-shadow: var(--m-ring);
+}
+.utc-shell.utc-shell.utc-shell :where(input, select, textarea):disabled {
+  background-color: #f1f5fb;
+}
+.utc-shell .field {
+  color: var(--m-navy-deep);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- 9. Nhãn trạng thái (viên thuốc) & thông báo ---------- */
+.utc-shell .badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.utc-shell :is(.notice, .ux-guide, .ux-missing) {
+  border-radius: 16px;
+}
+.utc-shell .notice {
+  gap: 12px;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.utc-shell .notice:not(.notice-warning):not(.notice-danger):not(.notice-success) {
+  border-color: #cddffb;
+  background: #e8f0ff;
+  color: #14306a;
+}
+.utc-shell .notice:not(.notice-warning):not(.notice-danger):not(.notice-success) > svg:first-child {
+  color: #1a63e0;
+}
+.utc-shell .notice-success {
+  border-color: #b9e6c4;
+  background: #e9f8ee;
+  color: #0f5a2a;
+}
+.utc-shell .notice-warning {
+  border-color: #f0d48a;
+  background: #fff6dc;
+  color: #7a4a00;
+}
+.utc-shell .notice-danger {
+  border-color: #f4c3c9;
+  background: #fff1f2;
+  color: #9c1f2b;
+}
+.utc-shell .notice .notice-dismiss {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -4px -8px -4px auto;
+  border-radius: 10px;
+  color: inherit;
+  opacity: 0.8;
+}
+.utc-shell .notice .notice-dismiss:hover {
+  background: rgb(10 42 94 / 8%);
+  opacity: 1;
+}
+.utc-shell .notice .notice-dismiss:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 1px;
+}
+
+/* ---------- 10. Bảng, tab, hộp thoại ---------- */
+.utc-shell .data-table th {
+  background: #f3f7fd;
+  color: #3d5073;
+  font-weight: 700;
+}
+.utc-shell .data-table tbody tr:hover {
+  background: #f5f8ff;
+}
+.utc-shell .table-toolbar,
+.utc-shell .table-pagination {
+  background: #f8faff;
+}
+.utc-shell .tabs {
+  border-radius: 14px;
+  background: #eaf0fb;
+}
+.utc-shell .tab {
+  border-radius: 11px;
+}
+.utc-shell .tab.active {
+  color: var(--m-navy);
+  font-weight: 700;
+  box-shadow: var(--m-shadow-sm);
+}
+.utc-shell .modal,
+.modal {
+  border-radius: var(--utc-radius-dialog);
+}
+.modal-backdrop {
+  background: rgb(0 20 56 / 46%);
+}
+.utc-shell :is(.table-filter-panel, .action-menu-panel) {
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -12px rgb(8 32 80 / 28%);
+}
+.utc-shell .empty-icon {
+  border-radius: 18px;
+}
+
+/* ---------- 11. Thanh bước, thanh điều hướng dưới (điện thoại) ---------- */
+.utc-shell .ux-stages,
+.utc-shell .ux-progress-step button,
+.utc-shell .ux-aside-card {
+  border-color: var(--m-line);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow);
+}
+@media (max-width: 767px) {
+  .app-shell.utc-shell .page-content {
+    padding: 16px 14px 96px;
+  }
+  .mobile-tabbar {
+    border-top: 0;
+    border-radius: 22px 22px 0 0;
+    background: rgb(255 255 255 / 94%);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 -10px 30px -12px rgb(8 32 80 / 24%);
+  }
+  .mobile-tab {
+    border-radius: 14px;
+  }
+  .mobile-tab.active {
+    background: #e6efff;
+    color: var(--m-navy);
+  }
+  .app-shell.utc-shell .app-main .topbar {
+    height: auto;
+    min-height: 64px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .app-shell.utc-shell .app-main .term-picker-wrap {
+    flex: 1 1 100%;
+    order: 5;
+  }
+}
+
+/* ---------- 12. Thanh bên dạng ngăn kéo (màn hình hẹp) ---------- */
+@media (max-width: 1023px) {
+  /* Ngăn kéo rộng hơn một chút để tên trường không bị rớt chữ. */
+  .app-shell.utc-shell .sidebar {
+    width: 304px;
+  }
+  .app-shell.utc-shell .sidebar.open .utc-seal {
+    width: 56px;
+    height: 56px;
+  }
+  .app-shell.utc-shell .sidebar.open .sidebar-search {
+    display: block;
+  }
+  .app-shell.utc-shell .sidebar .sidebar-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    color: #fff;
+  }
+  .app-shell.utc-shell .sidebar.open .sidebar-context {
+    display: block;
+  }
+  .app-shell.utc-shell .sidebar.open .brand {
+    padding: 20px 52px 46px 18px;
+  }
+  .app-shell.utc-shell .sidebar.open .brand::after {
+    display: block;
+  }
+}
+
+/* ---------- 13. Chuyển động & in ấn ---------- */
+@media print {
+  .utc-shell :is(.utc-page-heading, .workflow-page-heading)::before {
+    display: none;
+  }
+}

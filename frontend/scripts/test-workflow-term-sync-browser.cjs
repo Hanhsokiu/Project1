@@ -170,7 +170,8 @@ async function main() {
     });
     const origin = 'http://127.0.0.1:50186';
     const openTerms = async () => {
-      const group = page.getByRole('button', { name: 'Danh mục & kế hoạch', exact: true });
+      // Menu dùng tên nhóm thân thiện ("Chuẩn bị đợt đồ án") chứ không phải tên nhóm trong route-manifest.
+      const group = page.getByRole('button', { name: /(Chuẩn bị đợt đồ án|Danh mục & kế hoạch)$/ });
       if (await group.getAttribute('aria-expanded') !== 'true') await group.click();
       await page.getByRole('link', { name: 'Kỳ học & đợt đồ án', exact: true }).click();
     };
@@ -194,8 +195,7 @@ async function main() {
     console.log('PASS Create term through faculty UI and select it');
     const selectWorkflow = async (name, label) => {
       const group = page.getByRole('button', {
-        name: 'Đề cương & xét duyệt',
-        exact: true,
+        name: /Đề cương & xét duyệt$/,
       });
       if ((await group.getAttribute('aria-expanded')) !== 'true')
         await group.click();

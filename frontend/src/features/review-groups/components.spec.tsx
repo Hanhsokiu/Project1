@@ -17,6 +17,16 @@ describe('Review group frontend validation and render smoke', () => {
       renderToStaticMarkup(<GroupState error="Không đủ quyền" />),
     ).toContain('role="alert"');
   });
+  it('shows a skeleton while loading and lets a page supply its own empty view', () => {
+    const loading = renderToStaticMarkup(<GroupState loading />);
+    expect(loading).toContain('Đang tải nhóm duyệt');
+    expect(loading).toContain('wf-skeleton');
+    const custom = renderToStaticMarkup(
+      <GroupState empty emptyView={<p>Khung hướng dẫn riêng</p>} />,
+    );
+    expect(custom).toContain('Khung hướng dẫn riêng');
+    expect(custom).not.toContain('Chưa có nhóm duyệt');
+  });
   it('renders members and the single member role without inventing a chair', () => {
     const html = renderToStaticMarkup(
       <MemberTable

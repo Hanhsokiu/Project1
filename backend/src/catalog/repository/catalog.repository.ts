@@ -5,6 +5,7 @@ import { AuditService } from "../../common/audit/audit.service";
 import { CatalogInputValidator } from "../validator/catalog.validator";
 import type { StudentDirectoryItem, StudentDirectoryQuery } from "@doan/shared";
 import { eligibleStudentSql, studentDirectoryOrder, studentDirectoryWhere } from "./student-directory.query";
+import { officialAdvisingLoad } from "./lecturer-load.query";
 import type {
   CatalogQuery,
   LecturerInput,
@@ -272,6 +273,10 @@ export class CatalogRepository {
   }
   lecturerAssignments(id: string) {
     return this.prisma.advisorAssignment.count({ where: { advisorId: id } });
+  }
+  /** Số sinh viên giảng viên đang hướng dẫn chính thức; dùng để chặn giảm chỉ tiêu quá thấp. */
+  async lecturerAdvisingLoad(id: string) {
+    return (await officialAdvisingLoad(this.prisma, [id]))[id] ?? 0;
   }
   references(kind: ReferenceKind) {
     if (kind === "departments")

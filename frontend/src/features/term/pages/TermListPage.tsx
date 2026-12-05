@@ -397,15 +397,17 @@ export default function TermListPage() {
                   placeholder="Bắt buộc khi đổi thời gian của đợt đã mở; lưu trong nhật ký." />
               </Field>}
             </div>
-            <div className="mt-5">
-              <Notice>
-                {!form.id &&
-                  "Mặc định đăng ký nguyện vọng 3 ngày từ ngày bắt đầu đợt. Bạn có thể sửa thời gian mở/đóng đăng ký tại đây. Phân công GVHD kéo dài 3 ngày từ lúc đóng đăng ký; thời gian còn lại chia đều cho 4 giai đoạn sau. Sau khi đóng đăng ký, đợt phải còn hơn 3 ngày. "}
-                Đợt mới ở trạng thái Nháp. Tiếp tục cấu hình giai đoạn, SV đủ
-                điều kiện và GV/quota trước khi mở đăng ký. Thêm kỳ học ở Danh
-                mục đào tạo nếu chưa có.
-              </Notice>
-            </div>
+            {!form.id && (
+              <div className="mt-5">
+                <Notice>
+                  Mặc định đăng ký nguyện vọng 3 ngày từ ngày bắt đầu đợt. Bạn
+                  có thể sửa thời gian mở/đóng đăng ký tại đây. Phân công GVHD
+                  kéo dài 3 ngày từ lúc đóng đăng ký; thời gian còn lại chia đều
+                  cho 4 giai đoạn sau. Sau khi đóng đăng ký, đợt phải còn hơn 3
+                  ngày.
+                </Notice>
+              </div>
+            )}
             <div className="form-actions">
               <Button
                 type="button"

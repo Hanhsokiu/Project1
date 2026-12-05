@@ -5,10 +5,7 @@ import {
   FileCheck2,
   UserCheck,
   ArrowRight,
-  CalendarDays,
   LockKeyhole,
-  Settings2,
-  Users,
 } from "lucide-react";
 import type { TermStatus } from "../../../shared/data/types";
 import {
@@ -29,7 +26,7 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { termService, transitions } from "../services/term-service";
 export default function TermDetailPage() {
   const { id } = useParams();
-  const { db, setTermId, user } = useWorkspace();
+  const { db, user } = useWorkspace();
   const canTransition = !AUTH_API || !!user?.permissions?.includes("term:transition");
   const action = useAction({ invalidateTerms: true });
   const [confirm, setConfirm] = useState<"lock" | TermStatus | null>(null);
@@ -52,7 +49,8 @@ export default function TermDetailPage() {
       name: "GV tham gia và quota",
       ok: t.lecturers.some((l) => l.quota > 0),
       detail: `${t.lecturers.length} giảng viên · ${t.lecturers.reduce((a, l) => a + l.quota, 0)} chỉ tiêu`,
-      path: "roster",
+      // Mở thẳng tab Giảng viên (cùng đích với bước tương ứng ở Tổng quan).
+      path: "roster?tab=lecturers",
     },
     {
       name: "Kế hoạch các giai đoạn",
@@ -61,7 +59,7 @@ export default function TermDetailPage() {
         t.phases.every(
           (p) => p.start >= t.start && p.end <= t.end && p.start <= p.end,
         ),
-      detail: `${t.phases.length} giai đoạn đã cấu hình`,
+      detail: `${t.phases.length} giai đoạn đã lập`,
       path: "phases",
     },
     {
@@ -75,6 +73,8 @@ export default function TermDetailPage() {
       path: "parameters",
     },
   ];
+  // Các nút chuyển trạng thái của đợt (giữ quy tắc cũ: không có nút "Hoàn thành" ở trang này).
+  const nextStatuses = transitions[t.status].filter((s) => s !== "COMPLETED");
   async function execute() {
     if (!t || !confirm) return;
     try {
@@ -149,27 +149,32 @@ export default function TermDetailPage() {
       )}
       <div className="section-grid">
         <div className="stack">
-          <Card title="Cấu hình sẵn sàng">
+          <Card title="Chuẩn bị cho đợt đồ án">
             <div className="stack">
               {checks.map((c) => (
                 <div
-                  className="flex gap-3 items-center justify-between"
+                  className="flex flex-wrap gap-x-3 gap-y-2 items-center"
                   key={c.name}
                 >
-                  <div>
+                  <div className="min-w-0 flex-1 basis-40">
                     <h3 className="text-sm font-medium">{c.name}</h3>
                     <p className="muted text-xs mt-1">{c.detail}</p>
                   </div>
-                  <Badge value={c.ok ? "PASS" : "PENDING"}>
-                    {c.ok ? "Đã có" : "Cần bổ sung"}
-                  </Badge>
-                  <Link
-                    className="btn btn-ghost"
-                    to={`/terms/${t.id}/${c.path}`}
-                  >
-                    Cấu hình
-                    <ArrowRight size={14} />
-                  </Link>
+                  {/* Nhãn và nút luôn nằm một hàng bên phải; màn hình hẹp thì xuống dưới phần chữ. */}
+                  <div className="ml-auto flex shrink-0 items-center gap-3">
+                    <Badge value={c.ok ? "PASS" : "PENDING"}>
+                      {c.ok ? "Đã có" : "Cần bổ sung"}
+                    </Badge>
+                    {/* Mục còn thiếu mời "Bổ sung", mục đã đủ chỉ cần "Cập nhật". */}
+                    <Link
+                      className={`btn whitespace-nowrap ${c.ok ? "btn-ghost" : "btn-secondary"}`}
+                      to={`/terms/${t.id}/${c.path}`}
+                      aria-label={`${c.ok ? "Cập nhật" : "Bổ sung"}: ${c.name}`}
+                    >
+                      {c.ok ? "Cập nhật" : "Bổ sung"}
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
@@ -220,53 +225,29 @@ export default function TermDetailPage() {
                 <dd>{t.locked ? "Đã khóa" : "Đang mở"}</dd>
               </div>
             </dl>
-          </Card>
-          <Card title="Điều khiển vòng đời">
-            <p className="muted text-sm mb-4">
-              Các bước chuyển tiếp được kiểm tra cấu hình và kết quả trước khi
-              lưu.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {transitions[t.status]
-                .filter((s) => s !== "COMPLETED")
-                .map((s) => (
-                  <Button
-                    key={s}
-                    variant={s === "CANCELLED" ? "danger" : "secondary"}
-                    disabled={t.locked || action.pending || !canTransition}
-                    onClick={() => setConfirm(s)} loading={action.pending}
-                  >
-                    {s === "DEFENDING" ? "Chuyển sang bảo vệ" : labels[s]}
-                  </Button>
-                ))}
-              {!transitions[t.status].length && (
+            {/* Không còn khối riêng "Điều khiển vòng đời": các nút chuyển trạng thái chỉ hiện khi đợt còn bước để chuyển. */}
+            {nextStatuses.length > 0 && (
+              <div className="term-next-steps">
+                <p className="term-next-steps-label">Chuyển trạng thái đợt</p>
+                <div className="flex flex-wrap gap-2">
+                  {nextStatuses.map((s) => (
+                    <Button
+                      key={s}
+                      variant={s === "CANCELLED" ? "danger" : "secondary"}
+                      disabled={t.locked || action.pending || !canTransition}
+                      onClick={() => setConfirm(s)} loading={action.pending}
+                    >
+                      {s === "DEFENDING" ? "Chuyển sang bảo vệ" : labels[s]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!transitions[t.status].length && (
+              <div className="term-next-steps">
                 <Notice>Đợt đã kết thúc, dữ liệu được giữ để tra cứu.</Notice>
-              )}
-            </div>
-          </Card>
-          <Card title="Truy cập nhanh">
-            <div className="stack">
-              <Link className="quick-link" to={`/terms/${t.id}/roster`}>
-                <Users />
-                Danh sách SV/GV và quota
-              </Link>
-              <Link className="quick-link" to={`/terms/${t.id}/phases`}>
-                <CalendarDays />
-                Kế hoạch giai đoạn
-              </Link>
-              <Link className="quick-link" to={`/terms/${t.id}/parameters`}>
-                <Settings2 />
-                Tham số đợt
-              </Link>
-              <Link
-                className="quick-link"
-                to="/registration/assignment"
-                onClick={() => setTermId(t.id)}
-              >
-                <ArrowRight />
-                Phân công GVHD
-              </Link>
-            </div>
+              </div>
+            )}
           </Card>
         </div>
       </div>

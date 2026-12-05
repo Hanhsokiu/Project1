@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   registrationApi,
@@ -15,14 +16,23 @@ import {
   RotateCcw,
   ArrowDown,
   ArrowUp,
+  BookOpen,
+  CalendarDays,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Clock,
+  FileText,
+  GraduationCap,
+  Layers,
+  ListChecks,
+  Mail,
+  Phone,
+  Plus,
   Save,
   Send,
-  X,
-  CalendarDays,
-  Layers,
-  FileText,
-  ChevronDown,
+  Target,
+  Trash2,
 } from "lucide-react";
 import {
   Badge,
@@ -36,12 +46,32 @@ import {
   date,
 } from "../../../shared/components/kit";
 import { useWorkspace } from "../../../shared/hooks/use-workspace";
+import { vietnamInstant } from "../../../shared/utils/vietnam-time";
 import { useAction } from "../../../shared/hooks/use-demo";
+import { contactSchema } from "../../../shared/data/schemas";
 import {
   registrationService,
   registrationWindow,
 } from "../services/registration-service";
 import "./student-registration.css";
+
+/** "05/11/2026 – 10:24" theo giờ Việt Nam; rỗng nếu chưa có giá trị. */
+function dateTime(value?: string | null) {
+  if (!value) return "";
+  const parts = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(vietnamInstant(value)));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")}/${part("month")}/${part("year")} – ${part("hour")}:${part("minute")}`;
+}
+
 export default function StudentRegistrationPage() {
   const { termId, user } = useWorkspace();
   return <RegistrationForm key={`${user.id}:${termId}`} />;
@@ -111,6 +141,8 @@ function RegistrationForm() {
   const [note, setNote] = useState(existing?.note || "");
   const [confirm, setConfirm] = useState(false);
   const [success, setSuccess] = useState("");
+  const [bannerOpen, setBannerOpen] = useState(true);
+  const [touched, setTouched] = useState({ email: false, phone: false });
   const action = useAction();
   const context = useQuery({
     queryKey: ["registration", user.id, termId],
@@ -203,6 +235,43 @@ function RegistrationForm() {
         ?.focus({ preventScroll: true });
     });
   }
+  const maxPreferences = Math.min(3, term.parameters.max_preferences || 3);
+  const maxSelectable = Math.min(3, term.parameters.max_preferences);
+  const missing = [
+    !email && "email",
+    !phone && "số điện thoại",
+    !direction && "hướng đồ án",
+    prefs.length === 0 && "ít nhất 1 giảng viên nguyện vọng",
+  ].filter((item): item is string => !!item);
+  // Dấu tích xanh dùng đúng bộ kiểm tra mà bước lưu/nộp áp dụng (contactSchema).
+  const emailValid = contactSchema.shape.email.safeParse(email).success;
+  const phoneValid = contactSchema.shape.phone.safeParse(phone).success;
+  const emailInvalid =
+    !!email && !emailValid && (touched.email || !!action.error);
+  const phoneInvalid =
+    !!phone && !phoneValid && (touched.phone || !!action.error);
+  const submitted = existing?.status === "SUBMITTED";
+  const processSteps = [
+    { title: "Chọn hướng đồ án", done: !!direction },
+    { title: "Sắp xếp nguyện vọng", done: prefs.length > 0 },
+    { title: "Nộp đăng ký", done: submitted },
+    {
+      title: "Chờ phân công",
+      done: submitted && !!term.assignmentPublished,
+    },
+  ];
+  const daysLeft = Math.ceil(
+    (new Date(vietnamInstant(term.registrationEnd)).getTime() - Date.now()) /
+      86400000,
+  );
+  const daysLabel = Number.isFinite(daysLeft)
+    ? daysLeft > 0
+      ? `Còn ${daysLeft} ngày`
+      : daysLeft === 0
+        ? "Hôm nay là hạn cuối"
+        : ""
+    : "";
+  const savedAt = dateTime(existing?.updatedAt);
   return (
     <div className="registration-pilot">
       <div className="registration-hero">
@@ -216,6 +285,9 @@ function RegistrationForm() {
         aria-label="Đợt và thời gian đăng ký"
       >
         <div className="registration-period-item">
+          <span className="registration-period-icon" aria-hidden="true">
+            <Layers size={24} />
+          </span>
           <div>
             <span className="registration-label">Đợt đăng ký</span>
             <p className="registration-term-name">{term.name}</p>
@@ -223,17 +295,31 @@ function RegistrationForm() {
           </div>
         </div>
         <div className="registration-period-item registration-dates">
+          <span className="registration-period-icon" aria-hidden="true">
+            <CalendarDays size={24} />
+          </span>
           <div>
             <span className="registration-label">Thời gian đăng ký</span>
             <p>
-              {date(term.registrationStart)} <span>đến</span>{" "}
+              {date(term.registrationStart)}
+              <span aria-hidden="true"> – </span>
+              <span className="sr-only"> đến </span>
               {date(term.registrationEnd)}
             </p>
           </div>
+          {!reason && daysLabel && (
+            <span className="registration-days">
+              <Clock size={16} aria-hidden="true" />
+              {daysLabel}
+            </span>
+          )}
         </div>
         <div className="registration-period-item registration-status">
+          <span className="registration-period-icon" aria-hidden="true">
+            <FileText size={24} />
+          </span>
           <div>
-            <span className="registration-label">Trạng thái đã lưu</span>
+            <span className="registration-label">Trạng thái hồ sơ</span>
             <div>
               {existing ? (
                 <Badge value={existing.status} />
@@ -245,10 +331,16 @@ function RegistrationForm() {
         </div>
       </section>
       <div className="registration-feedback">
-        <Notice tone={reason ? "warning" : "info"}>
-          {reason ||
-            "Cổng đăng ký đang mở. Quota không được giữ chỗ khi đăng ký."}
-        </Notice>
+        {reason ? (
+          <Notice tone="warning">{reason}</Notice>
+        ) : (
+          bannerOpen && (
+            <Notice tone="info" onDismiss={() => setBannerOpen(false)}>
+              Cổng đăng ký đang mở. Bạn có thể chỉnh sửa và nộp lại trước khi
+              hết hạn đăng ký. Quota không được giữ chỗ khi đăng ký.
+            </Notice>
+          )
+        )}
       </div>
       {success && (
         <div className="mb-5">
@@ -273,6 +365,7 @@ function RegistrationForm() {
           <RegistrationSection
             revealError={!!action.error}
             collapseOnMobile={!!(email && phone)}
+            done={emailValid && phoneValid}
             title="Thông tin liên hệ"
             description="Khoa và giảng viên sử dụng thông tin này để trao đổi về đồ án. Các trường có * là bắt buộc."
           >
@@ -281,41 +374,109 @@ function RegistrationForm() {
                 name={student?.name || user.name}
                 sub={`${student?.code || ""} · ${student?.className || ""}`}
               />
+              <GraduationCap
+                className="registration-student-art"
+                size={72}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             </div>
             <fieldset
               aria-label="Thông tin liên hệ"
               disabled={!!reason || action.pending}
             >
               <div className="form-grid">
-                <Field label="Email liên hệ *">
-                  <span className="registration-control">
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </span>
-                </Field>
-                <Field label="Số điện thoại *">
-                  <span className="registration-control">
-                    <input
-                      type="tel"
-                      autoComplete="tel"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                    />
-                  </span>
-                </Field>
+                <div className="registration-field">
+                  <Field label="Email liên hệ *">
+                    <span className="registration-control">
+                      <Mail
+                        className="registration-control-icon"
+                        size={18}
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        aria-invalid={emailInvalid || undefined}
+                        aria-describedby={
+                          emailInvalid ? "registration-email-error" : undefined
+                        }
+                        onChange={(e) => setEmail(e.target.value)}
+                        onBlur={() =>
+                          setTouched((value) => ({ ...value, email: true }))
+                        }
+                      />
+                      {emailValid && (
+                        <Check
+                          className="registration-control-valid"
+                          size={18}
+                          strokeWidth={2.6}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                  </Field>
+                  {emailInvalid && (
+                    <p
+                      id="registration-email-error"
+                      className="registration-field-error"
+                    >
+                      Email chưa đúng định dạng, ví dụ ten@truong.edu.vn.
+                    </p>
+                  )}
+                </div>
+                <div className="registration-field">
+                  <Field label="Số điện thoại *">
+                    <span className="registration-control">
+                      <Phone
+                        className="registration-control-icon"
+                        size={18}
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        value={phone}
+                        aria-invalid={phoneInvalid || undefined}
+                        aria-describedby={
+                          phoneInvalid ? "registration-phone-error" : undefined
+                        }
+                        onChange={(e) => setPhone(e.target.value)}
+                        onBlur={() =>
+                          setTouched((value) => ({ ...value, phone: true }))
+                        }
+                      />
+                      {phoneValid && (
+                        <Check
+                          className="registration-control-valid"
+                          size={18}
+                          strokeWidth={2.6}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                  </Field>
+                  {phoneInvalid && (
+                    <p
+                      id="registration-phone-error"
+                      className="registration-field-error"
+                    >
+                      Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0 hoặc +84.
+                    </p>
+                  )}
+                </div>
               </div>
             </fieldset>
           </RegistrationSection>
           <RegistrationSection
             title="Hướng đồ án"
+            description="Chọn duy nhất một hướng. Khi đổi hướng, danh sách nguyện vọng sẽ được chọn lại theo chuyên môn của giảng viên."
             revealError={!!action.error}
             collapseOnMobile={!!direction}
+            done={!!direction}
           >
             <fieldset
               aria-label="Hướng đồ án"
@@ -323,29 +484,38 @@ function RegistrationForm() {
               disabled={!!reason || action.pending}
             >
               <Field label="Chọn duy nhất một hướng *">
-                <select
-                  aria-describedby="registration-selected-direction registration-direction-hint"
-                  value={direction}
-                  onChange={(e) => {
-                    setDirection(e.target.value);
-                    setPrefs([]);
-                  }}
-                >
-                  <option value="">Chọn hướng đồ án</option>
-                  {db.catalogs
-                    .filter(
-                      (c) =>
-                        c.kind === "direction" &&
-                        c.active &&
-                        (!REGISTRATION_API ||
-                          context.data?.directions.some((d) => d.id === c.id)),
-                    )
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
+                <span className="registration-control">
+                  <Layers
+                    className="registration-control-icon"
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <select
+                    aria-describedby="registration-selected-direction"
+                    value={direction}
+                    onChange={(e) => {
+                      setDirection(e.target.value);
+                      setPrefs([]);
+                    }}
+                  >
+                    <option value="">Chọn hướng đồ án</option>
+                    {db.catalogs
+                      .filter(
+                        (c) =>
+                          c.kind === "direction" &&
+                          c.active &&
+                          (!REGISTRATION_API ||
+                            context.data?.directions.some(
+                              (d) => d.id === c.id,
+                            )),
+                      )
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                </span>
               </Field>
               <p
                 id="registration-selected-direction"
@@ -360,24 +530,20 @@ function RegistrationForm() {
                   </>
                 )}
               </p>
-              <p id="registration-direction-hint" className="registration-hint">
-                Khi đổi hướng, danh sách nguyện vọng sẽ được chọn lại theo
-                chuyên môn của giảng viên.
-              </p>
             </fieldset>
           </RegistrationSection>
           <RegistrationSection
             revealError={!!action.error}
             title="Thứ tự nguyện vọng"
-            description="Nguyện vọng 1 được xét trước. Dùng mũi tên để thay đổi thứ tự."
+            description={`Sắp xếp tối đa ${maxPreferences} giảng viên. Nguyện vọng 1 được xét trước; dùng mũi tên để đổi thứ tự.`}
             action={
               <span
                 className="registration-count"
                 role="status"
-                aria-label={`${prefs.length}/${Math.min(3, term.parameters.max_preferences)} nguyện vọng đã chọn`}
+                aria-label={`${prefs.length}/${maxSelectable} nguyện vọng đã chọn`}
               >
-                {prefs.length}/{Math.min(3, term.parameters.max_preferences)}
-                <span className="registration-count-label"> đã chọn</span>
+                {prefs.length} / {maxSelectable}
+                <span className="registration-count-label"> nguyện vọng</span>
               </span>
             }
           >
@@ -418,7 +584,7 @@ function RegistrationForm() {
                           onClick={() => move(i, -1)}
                           title={`Nâng NV${i + 1}`}
                         >
-                          <ArrowUp size={16} aria-hidden="true" />
+                          <ArrowUp size={18} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -428,7 +594,7 @@ function RegistrationForm() {
                           onClick={() => move(i, 1)}
                           title={`Hạ NV${i + 1}`}
                         >
-                          <ArrowDown size={16} aria-hidden="true" />
+                          <ArrowDown size={18} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -439,15 +605,19 @@ function RegistrationForm() {
                           }
                           title={`Xóa NV${i + 1}`}
                         >
-                          <X size={16} aria-hidden="true" />
+                          <Trash2 size={18} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
                   );
                 })}
-                {prefs.length <
-                  Math.min(3, term.parameters.max_preferences) && (
-                  <div className="registration-add-preference">
+                {prefs.length < maxSelectable && (
+                  <div
+                    className={`registration-add-preference ${direction ? "" : "is-disabled"}`}
+                  >
+                    <span className="registration-add-icon" aria-hidden="true">
+                      <Plus size={16} strokeWidth={2.6} />
+                    </span>
                     <Field label={`Thêm nguyện vọng ${prefs.length + 1}`}>
                       <select
                         value=""
@@ -495,17 +665,35 @@ function RegistrationForm() {
                 </RegistrationNote>
               </div>
             </fieldset>
-            <div className="form-actions">
-              <p className="registration-save-hint">
-                Lưu nháp chưa phải là nộp đăng ký.
-              </p>
+          </RegistrationSection>
+          <p
+            className={`ux-missing ${missing.length ? "" : "is-ready"}`}
+            role="status"
+          >
+            {missing.length
+              ? `Trước khi nộp, bạn còn thiếu: ${missing.join(", ")}.`
+              : "Bạn đã điền đủ thông tin. Kiểm tra lại rồi bấm Nộp đăng ký."}
+          </p>
+          <div className="registration-footer">
+            <p
+              className={`registration-save-state ${savedAt ? "is-saved" : ""}`}
+            >
+              {savedAt && <CheckCircle2 size={20} aria-hidden="true" />}
+              <span>
+                {savedAt ? `Đã lưu lần cuối: ${savedAt}. ` : ""}
+                <span className="registration-save-note">
+                  Lưu nháp chưa phải là nộp đăng ký.
+                </span>
+              </span>
+            </p>
+            <div className="registration-buttons">
               <Button
                 variant="secondary"
                 disabled={!!reason || action.pending}
                 onClick={() => save(false)}
                 loading={action.pending}
               >
-                <Save size={15} aria-hidden="true" />
+                <Save size={17} aria-hidden="true" />
                 Lưu nháp
               </Button>
               <Button
@@ -513,84 +701,141 @@ function RegistrationForm() {
                 onClick={() => setConfirm(true)}
                 loading={action.pending}
               >
-                <Send size={15} aria-hidden="true" />
+                <Send size={17} aria-hidden="true" />
                 Nộp đăng ký
               </Button>
             </div>
-          </RegistrationSection>
+          </div>
         </div>
         <aside
           className="registration-aside"
           aria-label="Hồ sơ đã lưu và hướng dẫn"
         >
           {existing && (
-            <Card className="registration-saved" title="Hồ sơ đăng ký">
-              <dl className="info-grid">
-                <div>
-                  <dt>
-                    <Layers size={17} aria-hidden="true" /> Hướng đồ án
-                  </dt>
-                  <dd>
-                    {
-                      db.catalogs.find((c) => c.id === existing.directionId)
-                        ?.name
-                    }
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    <CalendarDays size={17} aria-hidden="true" /> Cập nhật lần
-                    cuối
-                  </dt>
-                  <dd>{date(existing.updatedAt)}</dd>
-                </div>
-                {existing.submittedAt && (
+            <section
+              className="card registration-saved"
+              aria-labelledby="registration-saved-title"
+            >
+              <div className="registration-saved-head">
+                <h2 id="registration-saved-title">
+                  <FileText size={24} aria-hidden="true" />
+                  Hồ sơ đăng ký
+                </h2>
+                <Badge value={existing.status} />
+              </div>
+              <ul className="registration-saved-list">
+                <li>
+                  <span className="registration-saved-icon" aria-hidden="true">
+                    <Layers size={19} />
+                  </span>
                   <div>
-                    <dt>
-                      <CheckCircle2 size={17} aria-hidden="true" /> Thời điểm
-                      nộp hợp lệ
-                    </dt>
-                    <dd>{date(existing.submittedAt)}</dd>
+                    <span className="registration-saved-label">
+                      Hướng đồ án
+                    </span>
+                    <span className="registration-saved-value">
+                      {
+                        db.catalogs.find((c) => c.id === existing.directionId)
+                          ?.name
+                      }
+                    </span>
                   </div>
+                </li>
+                <li>
+                  <span className="registration-saved-icon" aria-hidden="true">
+                    <CalendarDays size={19} />
+                  </span>
+                  <div>
+                    <span className="registration-saved-label">
+                      Cập nhật lần cuối
+                    </span>
+                    <span className="registration-saved-value">
+                      {dateTime(existing.updatedAt) || date(existing.updatedAt)}
+                    </span>
+                  </div>
+                </li>
+                {existing.submittedAt && (
+                  <li>
+                    <span
+                      className="registration-saved-icon"
+                      aria-hidden="true"
+                    >
+                      <CheckCircle2 size={19} />
+                    </span>
+                    <div>
+                      <span className="registration-saved-label">
+                        Thời điểm nộp hợp lệ
+                      </span>
+                      <span className="registration-saved-value">
+                        {dateTime(existing.submittedAt) ||
+                          date(existing.submittedAt)}
+                      </span>
+                    </div>
+                  </li>
                 )}
-                <div className="col-span-2">
-                  <dt>
-                    <FileText size={17} aria-hidden="true" /> Thứ tự ưu tiên
-                  </dt>
-                  <dd>
+                <li>
+                  <span className="registration-saved-icon" aria-hidden="true">
+                    <ListChecks size={19} />
+                  </span>
+                  <div>
+                    <span className="registration-saved-label">
+                      Thứ tự ưu tiên
+                    </span>
                     {existing.preferences.map((id, i) => (
-                      <div key={id}>
-                        <span className="registration-saved-rank">{i + 1}</span>{" "}
+                      <span
+                        className="registration-saved-value registration-saved-line"
+                        key={id}
+                      >
+                        <span className="registration-saved-rank">{i + 1}</span>
                         {db.lecturers.find((l) => l.id === id)?.name}
-                      </div>
+                      </span>
                     ))}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
+                  </div>
+                </li>
+              </ul>
+            </section>
           )}
           <section
-            className="registration-guidelines"
+            className="registration-rules"
             aria-labelledby="registration-rules-title"
           >
-            <h2 id="registration-rules-title">Nguyên tắc đăng ký</h2>
-            <ul className="registration-rules">
+            <h2 id="registration-rules-title">
+              <BookOpen size={24} aria-hidden="true" />
+              Nguyên tắc đăng ký
+            </h2>
+            <ul>
               <li>
-                <span>Một sinh viên thực hiện một đề tài trong mỗi đợt.</span>
-              </li>
-              <li>
-                <span>Tối đa 3 GV khác nhau, cùng hướng chuyên môn.</span>
-              </li>
-              <li>
+                <CheckCircle2 size={22} aria-hidden="true" />
                 <span>
-                  Có thể chỉnh sửa khi cổng còn mở. Sau công bố, xem kết quả tại
-                  Kết quả phân công.
+                  Mỗi sinh viên chỉ chọn một hướng và thực hiện một đề tài trong
+                  mỗi đợt.
+                </span>
+              </li>
+              <li>
+                <CheckCircle2 size={22} aria-hidden="true" />
+                <span>
+                  Chọn tối đa {maxPreferences} giảng viên khác nhau, cùng hướng
+                  chuyên môn. Nguyện vọng 1 được xét trước.
+                </span>
+              </li>
+              <li>
+                <CheckCircle2 size={22} aria-hidden="true" />
+                <span>
+                  Lưu nháp chưa phải là nộp. Hãy bấm Nộp đăng ký khi đã xong.
+                </span>
+              </li>
+              <li>
+                <CheckCircle2 size={22} aria-hidden="true" />
+                <span>
+                  Bạn có thể sửa lại khi cổng còn mở. Sau khi Khoa công bố, xem
+                  kết quả tại{" "}
+                  <Link to="/registration/result">Kết quả phân công</Link>.
                 </span>
               </li>
             </ul>
           </section>
         </aside>
       </div>
+      <RegistrationProcess steps={processSteps} />
       {confirm && (
         <Confirm
           title="Nộp đăng ký nguyện vọng?"
@@ -601,6 +846,59 @@ function RegistrationForm() {
         />
       )}
     </div>
+  );
+}
+
+/** Quy trình 4 bước cuối trang: bước xong màu xanh lá, bước hiện tại màu xanh dương. */
+function RegistrationProcess({
+  steps,
+}: {
+  steps: { title: string; done: boolean }[];
+}) {
+  const current = steps.findIndex((step) => !step.done);
+  return (
+    <section
+      className="registration-process"
+      aria-labelledby="registration-process-title"
+    >
+      <div className="registration-process-head">
+        <span className="registration-process-icon" aria-hidden="true">
+          <Target size={28} />
+        </span>
+        <div>
+          <h2 id="registration-process-title">Quy trình đăng ký</h2>
+          <p>{steps.length} bước đơn giản, rõ ràng</p>
+        </div>
+      </div>
+      <ol className="registration-process-steps">
+        {steps.map((step, index) => {
+          const state = step.done
+            ? "done"
+            : index === current
+              ? "current"
+              : "upcoming";
+          return (
+            <li
+              key={step.title}
+              className={`is-${state}`}
+              aria-current={state === "current" ? "step" : undefined}
+            >
+              <span className="registration-process-dot" aria-hidden="true">
+                {step.done ? <Check size={17} strokeWidth={3} /> : index + 1}
+              </span>
+              <span className="registration-process-title">{step.title}</span>
+              <span className="sr-only">
+                {step.done
+                  ? " — đã xong"
+                  : state === "current"
+                    ? " — đang thực hiện"
+                    : " — chưa thực hiện"}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -639,6 +937,7 @@ function RegistrationSection({
   children,
   revealError,
   collapseOnMobile = false,
+  done = false,
 }: {
   title: string;
   description?: string;
@@ -646,6 +945,8 @@ function RegistrationSection({
   children: ReactNode;
   revealError: boolean;
   collapseOnMobile?: boolean;
+  /** Mục đã điền đủ: hiện dấu tích xanh cạnh tiêu đề trên điện thoại. */
+  done?: boolean;
 }) {
   const contentId = useId();
   // CSS keeps desktop sections open. Mobile starts compact only when values exist.
@@ -661,6 +962,15 @@ function RegistrationSection({
       action={
         <div className="registration-section-controls">
           {action}
+          {done && (
+            <span
+              className="registration-section-done"
+              role="img"
+              aria-label="Đã điền đủ"
+            >
+              <CheckCircle2 size={22} aria-hidden="true" />
+            </span>
+          )}
           <button
             type="button"
             className="registration-section-toggle"

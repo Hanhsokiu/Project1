@@ -253,15 +253,18 @@ export function ImportSourceCard({
 export function ImportRules({
   kind,
   contactsOptional = false,
+  api = false,
 }: {
   kind: ImportKind;
   contactsOptional?: boolean;
+  /** Trang nhập thật qua máy chủ: có thêm các quy tắc về trùng lặp, bảng mã và chỉ tiêu. */
+  api?: boolean;
 }) {
   const student = kind === "student";
   const rules = [
     {
       title: "Dùng đúng tệp mẫu",
-      description: `Giữ nguyên tên cột và định dạng mã ${student ? "sinh viên" : "giảng viên"} dưới dạng văn bản.`,
+      description: `Giữ nguyên tên cột. Trong Excel, hãy định dạng cột mã ${student ? "sinh viên" : "giảng viên"} là Văn bản (Text) để không mất số 0 ở đầu mã.`,
     },
     {
       title: "Tự động cấp tài khoản",
@@ -271,13 +274,42 @@ export function ImportRules({
       ? {
           title: "Đáp ứng điều kiện của đợt",
           description:
-            "Đúng hệ đào tạo, GPA từ 0 đến 4 và đạt điều kiện học vụ của đợt được chọn.",
+            "Đúng hệ đào tạo, GPA từ 0 đến 4 (viết 3.20 hoặc 3,20) và đạt điều kiện học vụ của đợt được chọn.",
         }
       : {
           title: "Thông tin hướng dẫn hợp lệ",
           description:
-            "Điền đúng mã bộ môn và hướng chuyên môn hiện có. Chỉ tiêu hướng dẫn là số nguyên từ 0 đến 100.",
+            "Điền đúng mã bộ môn và hướng chuyên môn hiện có, nhiều hướng cách nhau bằng dấu chấm phẩy. Chỉ tiêu hướng dẫn là số nguyên từ 0 đến 500.",
         },
+    ...(api
+      ? [
+          student
+            ? {
+                title: "Sinh viên đã có trong hệ thống",
+                description:
+                  "Sinh viên đã có trong đợt được bỏ qua, hoặc bạn chọn cập nhật sau khi kiểm tra. Hệ thống cảnh báo nếu sinh viên đang thuộc một đợt khác còn hiệu lực.",
+              }
+            : {
+                title: "Chức danh, học vị, học hàm",
+                description:
+                  "Ba cột này không bắt buộc; để trống thì giữ nguyên hồ sơ hiện có. Học vị: Thạc sĩ hoặc Tiến sĩ. Học hàm: Không có, Phó giáo sư hoặc Giáo sư. Chức danh phải có trong danh mục.",
+              },
+          ...(student
+            ? []
+            : [
+                {
+                  title: "Không giảm chỉ tiêu quá thấp",
+                  description:
+                    "Chỉ tiêu mới không được thấp hơn số sinh viên giảng viên đang hướng dẫn chính thức. Hãy điều chỉnh phân công trước.",
+                },
+              ]),
+          {
+            title: "Định dạng tệp",
+            description:
+              "CSV (UTF-8, hoặc lưu từ Excel tiếng Việt) hoặc Excel .xlsx; tối đa 1000 dòng và 5 MB.",
+          },
+        ]
+      : []),
   ];
   return (
     <aside className="import-guide">

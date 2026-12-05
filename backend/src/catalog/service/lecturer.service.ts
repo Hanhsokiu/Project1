@@ -5,6 +5,7 @@ import {
 } from "@nestjs/common";
 import { CatalogRepository } from "../repository/catalog.repository";
 import { CatalogInputValidator } from "../validator/catalog.validator";
+import { LecturerQuotaValidator } from "../validator/lecturer-quota.validator";
 import { lecturerDto, pageDto } from "../mapper/catalog.mapper";
 import {
   lecturerSchema,
@@ -44,6 +45,17 @@ export class LecturerService {
       throw new UnprocessableEntityException("Hướng chuyên môn không tồn tại");
     if (emailOwner && emailOwner.id !== old?.userId)
       throw new ConflictException("Email đã thuộc tài khoản khác");
+    // UC05: chỉ khi giảm chỉ tiêu mới cần đối chiếu số sinh viên đang hướng dẫn.
+    if (
+      old &&
+      input.maxStudents !== undefined &&
+      input.maxStudents < old.maxStudents
+    )
+      LecturerQuotaValidator.assertNotBelowLoad(
+        input.maxStudents,
+        old.maxStudents,
+        await this.repo.lecturerAdvisingLoad(old.id),
+      );
     if (
       old &&
       input.isActive === false &&

@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   DataTable,
+  Empty,
   Notice,
   PageHeader,
   Stat,
@@ -29,6 +30,7 @@ export default function NotificationsPage() {
   const manager = user.roles.some((r) => r === "ADMIN" || r === "FACULTY");
   const [tab, setTab] = useState<"inbox" | "delivery">("inbox");
   const [filter, setFilter] = useState("");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const mine = db.notifications.filter(
     (n) => n.userId === user.id && n.channel !== "EMAIL",
   );
@@ -41,6 +43,93 @@ export default function NotificationsPage() {
   ).filter(
     (n) => !filter || (filter === "UNREAD" ? !n.read : n.status === filter),
   );
+  if (!manager) {
+    // Giao diện đơn giản cho sinh viên/giảng viên: danh sách thông báo, không có bảng kỹ thuật.
+    const unread = mine.filter((n) => !n.read);
+    const visible = unreadOnly ? unread : mine;
+    return (
+      <>
+        <PageHeader
+          title="Thông báo của tôi"
+          description="Các thông báo về phân công, đề tài, nhiệm vụ và lịch bảo vệ của bạn."
+          actions={
+            <Button
+              variant="secondary"
+              disabled={action.pending || !unread.length}
+              onClick={() =>
+                action.run(() => notificationService.readAll()).catch(() => {})
+              }
+              loading={action.pending}
+            >
+              <MailCheck size={16} />
+              Đánh dấu đã đọc tất cả
+            </Button>
+          }
+        />
+        <div className="tabs mb-5" role="tablist" aria-label="Lọc thông báo">
+          <button
+            role="tab"
+            aria-selected={!unreadOnly}
+            className={`tab ${!unreadOnly ? "active" : ""}`}
+            onClick={() => setUnreadOnly(false)}
+          >
+            Tất cả ({mine.length})
+          </button>
+          <button
+            role="tab"
+            aria-selected={unreadOnly}
+            className={`tab ${unreadOnly ? "active" : ""}`}
+            onClick={() => setUnreadOnly(true)}
+          >
+            Chưa đọc ({unread.length})
+          </button>
+        </div>
+        {!visible.length ? (
+          <Card>
+            <Empty
+              title={unreadOnly ? "Bạn đã đọc hết thông báo" : "Chưa có thông báo nào"}
+              description="Khi có thay đổi về hồ sơ, phân công hoặc lịch của bạn, thông báo sẽ hiện ở đây."
+            />
+          </Card>
+        ) : (
+          <ul className="ux-inbox" aria-label="Danh sách thông báo">
+            {visible.map((n) => (
+              <li key={n.id} className={n.read ? "" : "is-unread"}>
+                <span className="ux-inbox-dot" aria-hidden="true" />
+                <div className="ux-inbox-text">
+                  <strong>{n.title}</strong>
+                  <p>{n.content}</p>
+                  {!n.read && <span className="ux-inbox-new">Mới</span>}
+                </div>
+                <div className="ux-inbox-actions">
+                  {n.link?.startsWith("/") && !n.link.startsWith("//") && (
+                    <Link className="btn btn-secondary" to={n.link}>
+                      <FolderOpen size={16} aria-hidden="true" />
+                      Mở
+                    </Link>
+                  )}
+                  {!n.read && (
+                    <Button
+                      variant="ghost"
+                      disabled={action.pending}
+                      onClick={() =>
+                        action
+                          .run(() => notificationService.read(n.id))
+                          .catch(() => {})
+                      }
+                    >
+                      <MailCheck size={16} aria-hidden="true" />
+                      Đã đọc
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
   return (
     <>
       <PageHeader

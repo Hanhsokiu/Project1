@@ -8,8 +8,8 @@ import { ZodValidationPipe } from "../../common/validation/zod.pipe";
 
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(100),
-  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  pageSize: z.coerce.number().int().min(1).max(500).optional(),
 });
 
 @ApiTags("audit")

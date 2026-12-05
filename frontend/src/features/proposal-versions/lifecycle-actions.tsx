@@ -1,4 +1,4 @@
-import { RotateCcw, CheckCheck, X, Undo2, Unlock } from 'lucide-react';
+import { RotateCcw, CheckCheck, X, Undo2, Unlock, FileClock } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,6 +15,7 @@ import type {
 } from '@doan/shared';
 import { proposalVersionApi as api } from './api';
 import { getErrorMessage } from '../../shared/api/error-message';
+import { Button, Notice } from '../../shared/components/kit';
 
 const labels: Record<ProposalLifecycleAction, string> = {
   withdraw: 'Rút về nháp',
@@ -131,101 +132,120 @@ export function ProposalLifecycleActions({
   }
   return (
     <section
-      className="rg-panel space-y-4 p-5"
+      className="wd-card wd-card-warn"
       aria-label="Thao tác trạng thái đề cương"
     >
-      {success && (
-        <p role="status" className="text-emerald-800">
-          {success}
-        </p>
-      )}
-      {!!allowed.length && (
-        <div className="flex flex-wrap gap-3">
-          {allowed.map((value) => (
-            <button
-              type="button"
-              className="btn btn-secondary rounded border border-amber-400 px-4 py-2 text-sm action-with-icon"
-              key={value}
-              disabled={mutation.isPending}
-              onClick={() => {
-                setAction(value);
-                setReason('');
-                setValidation('');
-                setSuccess('');
-                mutation.reset();
-              }}
-            >
-              {value === 'reopen' ? (
-                <Unlock size={16} aria-hidden="true" />
-              ) : (
-                <Undo2 size={16} aria-hidden="true" />
-              )}
-              {labels[value]}
-            </button>
-          ))}
+      <header className="wd-card-head">
+        <span className="wd-card-icon" aria-hidden="true">
+          <FileClock size={20} />
+        </span>
+        <div className="wd-card-title">
+          <h2>Cần thay đổi trạng thái đề cương?</h2>
+          <p>
+            Các thao tác này đưa đề cương về trạng thái có thể chỉnh sửa. Lịch
+            sử và nhận xét cũ vẫn được giữ lại; hệ thống sẽ hỏi lý do trước khi
+            thực hiện.
+          </p>
         </div>
-      )}
-      {action && allowed.includes(action) && (
-        <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-slate-600">{explanations[action]}</p>
-          <label className="block text-sm">
-            Lý do{action === 'withdraw' ? ' (tùy chọn)' : ' (bắt buộc)'}
-            <textarea
-              aria-label="Lý do thay đổi trạng thái"
-              className="mt-2 w-full rounded border p-2"
-              rows={3}
-              maxLength={2000}
-              required={action !== 'withdraw'}
-              disabled={mutation.isPending}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
-          {(validation || mutation.error) && (
-            <p role="alert" className="text-red-800">
-              {validation ||
-                getErrorMessage(
-                  mutation.error,
-                  'Không thể đổi trạng thái đề cương.',
-                )}{' '}
-              <button
+      </header>
+      <div className="wd-card-body">
+        {success && <Notice tone="success">{success}</Notice>}
+        {!!allowed.length && (
+          <div className="wd-life-actions">
+            {allowed.map((value) => (
+              <Button
                 type="button"
-                className="btn btn-secondary underline action-with-icon"
-                onClick={() => window.location.reload()}
+                variant="secondary"
+                key={value}
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setAction(value);
+                  setReason('');
+                  setValidation('');
+                  setSuccess('');
+                  mutation.reset();
+                }}
               >
-                <RotateCcw size={16} aria-hidden="true" />
-                Tải lại từ server
-              </button>
-            </p>
-          )}
-          <div className="form-actions">
-            <button
-              type="button"
-              disabled={mutation.isPending}
-              onClick={() => {
-                setAction(null);
-                mutation.reset();
-              }}
-              className="btn btn-secondary action-with-icon"
-            >
-              <X size={16} aria-hidden="true" />
-              Hủy
-            </button>
-            <button
-              type="submit"
-              className="btn btn-danger rounded bg-amber-700 px-4 py-2 text-sm text-white action-with-icon"
-              disabled={
-                mutation.isPending || (action !== 'withdraw' && !reason.trim())
-              }
-            >
-              <CheckCheck size={16} aria-hidden="true" />
-              {mutation.isPending
-                ? 'Đang xử lý…'
-                : `Xác nhận ${labels[action].toLocaleLowerCase('vi-VN')}`}
-            </button>
+                {value === 'reopen' ? (
+                  <Unlock size={16} aria-hidden="true" />
+                ) : (
+                  <Undo2 size={16} aria-hidden="true" />
+                )}
+                {labels[value]}
+              </Button>
+            ))}
           </div>
-        </form>
-      )}
+        )}
+        {action && allowed.includes(action) && (
+          <form onSubmit={submit} className="wd-life-form">
+            <p className="wd-help">{explanations[action]}</p>
+            <label className="wd-field">
+              <span className="wd-label">
+                Lý do{action === 'withdraw' ? ' (tùy chọn)' : ' (bắt buộc)'}
+              </span>
+              <textarea
+                aria-label="Lý do thay đổi trạng thái"
+                className="w-full rounded border p-2"
+                rows={3}
+                maxLength={2000}
+                required={action !== 'withdraw'}
+                disabled={mutation.isPending}
+                placeholder="Nêu ngắn gọn lý do để các bên liên quan nắm được"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            {(validation || mutation.error) && (
+              <Notice tone="danger">
+                {validation ||
+                  getErrorMessage(
+                    mutation.error,
+                    'Không thể đổi trạng thái đề cương.',
+                  )}
+                {!validation && (
+                  <div className="wd-notice-actions">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => window.location.reload()}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                      Tải lại từ server
+                    </Button>
+                  </div>
+                )}
+              </Notice>
+            )}
+            <div className="wd-life-buttons">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setAction(null);
+                  mutation.reset();
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                className="wd-btn-amber"
+                loading={mutation.isPending}
+                disabled={
+                  mutation.isPending || (action !== 'withdraw' && !reason.trim())
+                }
+              >
+                <CheckCheck size={16} aria-hidden="true" />
+                {mutation.isPending
+                  ? 'Đang xử lý…'
+                  : `Xác nhận ${labels[action].toLocaleLowerCase('vi-VN')}`}
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

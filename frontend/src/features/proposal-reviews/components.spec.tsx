@@ -20,6 +20,23 @@ describe('Step 5 UI rendering and data separation', () => {
       'Chưa có đề cương',
     );
   });
+  it('shows a skeleton while loading and lets a page supply its own empty view', () => {
+    const loading = renderToStaticMarkup(<ReviewState loading />);
+    expect(loading).toContain('Đang tải đề cương');
+    expect(loading).toContain('wf-skeleton');
+    const custom = renderToStaticMarkup(
+      <ReviewState empty emptyView={<p>Khung hướng dẫn riêng</p>} />,
+    );
+    expect(custom).toContain('Khung hướng dẫn riêng');
+    expect(custom).not.toContain('Chưa có đề cương');
+    expect(
+      renderToStaticMarkup(
+        <ReviewState emptyView={<p>Khung hướng dẫn riêng</p>}>
+          <p>Danh sách</p>
+        </ReviewState>,
+      ),
+    ).toContain('Danh sách');
+  });
   it('renders submitted content as escaped text, not executable HTML', () => {
     const html = renderToStaticMarkup(
       <ProposalContent content={{ objectives: '<script>alert(1)</script>' }} />,

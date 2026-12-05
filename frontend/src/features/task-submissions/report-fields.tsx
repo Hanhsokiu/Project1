@@ -14,21 +14,64 @@ export const reportLabels: Record<keyof WeeklyReportContent, string> = {
 export const emptyReport = Object.fromEntries(
   Object.keys(reportLabels).map((k) => [k, ""]),
 ) as WeeklyReportContent;
+/** Bốn mục bắt buộc khi nộp chính thức (khớp WeeklyReportSubmitSchema). */
+export const REPORT_REQUIRED: ReadonlyArray<keyof WeeklyReportContent> = [
+  "assignedWork",
+  "completedWork",
+  "results",
+  "nextWork",
+];
+/** Gợi ý ngắn dưới mỗi mục để người mới biết cần viết gì. */
+export const reportHints: Record<keyof WeeklyReportContent, string> = {
+  assignedWork: "Những việc GVHD giao cho bạn trong tuần này.",
+  completedWork: "Bạn đã làm được những gì? Nêu cụ thể.",
+  results: "Sản phẩm hoặc kết quả đo được, ví dụ chức năng đã chạy được.",
+  unfinishedWork: "Việc chưa xong, nếu có.",
+  unfinishedReason:
+    "Vì sao chưa xong? Bắt buộc nếu bạn đã ghi việc chưa hoàn thành.",
+  difficulties: "Điều gì làm bạn bị chậm hoặc vướng?",
+  solutions: "Bạn đã hoặc sẽ xử lý khó khăn đó thế nào?",
+  nextWork: "Tuần tới bạn sẽ làm gì?",
+  notes: "Điều khác bạn muốn GVHD biết.",
+};
+/** Các mục báo cáo gom thành ba nhóm theo mạch kể: đã làm gì, vướng gì, làm gì tiếp. */
+export const reportGroups: Array<{
+  title: string;
+  description: string;
+  keys: Array<keyof WeeklyReportContent>;
+}> = [
+  {
+    title: "Bạn đã làm gì?",
+    description: "Việc được giao, việc đã làm và kết quả.",
+    keys: ["assignedWork", "completedWork", "results"],
+  },
+  {
+    title: "Việc chưa xong và vướng mắc",
+    description: "Chỉ điền nếu có; nếu không có thì để trống.",
+    keys: ["unfinishedWork", "unfinishedReason", "difficulties", "solutions"],
+  },
+  {
+    title: "Kế hoạch tiếp theo",
+    description: "Tuần tới bạn dự định làm gì.",
+    keys: ["nextWork", "notes"],
+  },
+];
 export function ReportContent({
   value,
 }: {
   value?: Partial<WeeklyReportContent> | null;
 }) {
   return value ? (
-    <dl className="space-y-2">
-      {Object.entries(reportLabels).map(([key, label]) => (
-        <div key={key}>
-          <dt className="font-semibold">{label}</dt>
-          <dd className="whitespace-pre-wrap break-words">
-            {value[key as keyof WeeklyReportContent] || "—"}
-          </dd>
-        </div>
-      ))}
+    <dl className="wg-report">
+      {Object.entries(reportLabels).map(([key, label]) => {
+        const text = value[key as keyof WeeklyReportContent];
+        return (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd className={text ? undefined : "is-empty"}>{text || "—"}</dd>
+          </div>
+        );
+      })}
     </dl>
   ) : null;
 }

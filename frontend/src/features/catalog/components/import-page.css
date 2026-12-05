@@ -26,13 +26,13 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
-  color: #767282;
+  color: var(--utc-text-secondary);
 }
 
 .import-steps li.active {
   background: var(--import-soft);
-  border-color: #d8ccec;
-  color: #392a5c;
+  border-color: var(--utc-blue-600);
+  color: var(--utc-text-primary);
 }
 
 .import-step-number {
@@ -44,7 +44,7 @@
   height: 35px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -55,9 +55,9 @@
 }
 
 .import-steps .complete .import-step-number {
-  color: #397455;
-  border-color: #cce3d5;
-  background: #edf7f0;
+  color: var(--utc-success-text);
+  border-color: var(--utc-success-text);
+  background: var(--utc-success-bg);
 }
 
 .import-steps strong,
@@ -72,7 +72,7 @@
 
 .import-steps small {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-workspace {
@@ -106,7 +106,7 @@
   padding: 9px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #faf9fc;
+  background: var(--utc-canvas);
   color: var(--import-accent);
 }
 
@@ -116,8 +116,8 @@
 
 .import-term strong {
   display: block;
-  color: #3a3545;
-  font-size: 12px;
+  color: var(--utc-text-primary);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -136,7 +136,7 @@
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fcfbfe;
+  background: var(--utc-canvas);
 }
 
 .import-template-label,
@@ -157,28 +157,28 @@
 }
 
 .import-template-label strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .import-template-label small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-page .import-template-actions .btn {
   min-height: 35px;
   padding: 7px 10px;
-  font-size: 11px;
+  font-size: 12px;
   background: #fff;
 }
 
 .import-dropzone {
   position: relative;
-  border: 1.5px dashed #c9bbdf;
+  border: 1.5px dashed var(--utc-border-control);
   border-radius: 14px;
-  background: #fbf9ff;
+  background: var(--utc-surface-blue);
   transition:
     background 150ms,
     border-color 150ms;
@@ -188,11 +188,11 @@
 .import-dropzone.dragging,
 .import-dropzone:focus-within {
   border-color: var(--import-accent);
-  background: #f1ecfa;
+  background: var(--utc-blue-100);
 }
 
 .import-dropzone:focus-within {
-  outline: 3px solid #dcd2ee;
+  outline: 3px solid var(--utc-blue-600);
   outline-offset: 3px;
 }
 
@@ -232,11 +232,11 @@
   width: 58px;
   height: 58px;
   margin-bottom: 7px;
-  border: 1px solid #e5dcf2;
+  border: 1px solid var(--utc-border);
   border-radius: 16px;
   background: #fff;
   color: var(--import-accent);
-  box-shadow: 0 4px 12px #4f46e508;
+  box-shadow: var(--ux-card-shadow);
 }
 
 .import-dropzone strong {
@@ -247,7 +247,7 @@
 .import-dropzone-caption,
 .import-dropzone small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .import-dropzone-caption > span {
@@ -259,7 +259,7 @@
 
 .import-dropzone small {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-selected-file {
@@ -268,14 +268,14 @@
   gap: 12px;
   margin-top: 14px;
   padding: 12px 14px;
-  border: 1px solid #d7e8dd;
+  border: 1px solid var(--utc-border);
   border-radius: 11px;
-  background: #f6fbf8;
+  background: var(--utc-success-bg);
 }
 
 .import-file-icon {
   display: flex;
-  color: #357650;
+  color: var(--utc-success-text);
 }
 
 .import-selected-file > div {
@@ -288,14 +288,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .import-selected-file small {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-file-picker > .notice {
@@ -317,7 +317,7 @@
   align-items: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-guide {
@@ -352,7 +352,7 @@
 .import-guide-heading p {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .import-guide ul {
@@ -376,7 +376,7 @@
 
 .import-guide li strong,
 .import-guide-footer strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -385,7 +385,7 @@
 .import-guide-footer p {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
@@ -405,7 +405,7 @@
 
 .import-guide-tip p {
   margin: 0;
-  color: #5c4c76;
+  color: var(--utc-text-secondary);
 }
 
 .import-guide-footer {
@@ -415,7 +415,7 @@
 }
 
 .import-page .notice {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 @media (max-width: 1100px) {
@@ -438,7 +438,7 @@
   }
 
   .import-steps strong {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.5;
   }
 
@@ -449,7 +449,7 @@
   .import-step-number {
     width: 29px;
     height: 29px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .import-page .import-source-card > .card-body,
@@ -496,4 +496,137 @@
     align-items: flex-start;
     flex-wrap: wrap;
   }
+}
+
+/* UC04: chọn cách xử lý sinh viên đã có trong hệ thống */
+.import-choices {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.import-choices h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.import-choices > div > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.import-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-choice legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.import-choice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.import-choice-option.selected {
+  border-color: var(--import-accent);
+  box-shadow: 0 0 0 1px var(--import-accent);
+}
+
+.import-choice-option input {
+  margin-top: 4px;
+}
+
+.import-choice-option small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.import-choice:disabled .import-choice-option {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.import-choice-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Cảnh báo và thay đổi trong từng dòng của bảng kết quả */
+.import-row-notes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.import-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.import-changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.import-changes b {
+  color: var(--utc-text-secondary);
+  font-weight: 600;
+}
+
+.import-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.import-plan {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.import-plan strong {
+  color: var(--utc-text-secondary);
+}
+
+.import-confirm-error {
+  margin-top: 16px;
 }

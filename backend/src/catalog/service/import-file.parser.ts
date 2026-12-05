@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import * as ExcelJS from "exceljs";
+import { TextDecoder } from "util";
 import type { ImportFile } from "../dto/catalog.dto";
 
 interface SourceRecord {
@@ -8,6 +9,37 @@ interface SourceRecord {
 }
 export interface ParsedImportRecord extends Record<string, unknown> {
   __sourceRow: number;
+}
+
+/**
+ * Giải mã tệp CSV về chuỗi. Excel tiếng Việt thường lưu "CSV (Comma delimited)"
+ * theo bảng mã ANSI Windows-1258 và "Unicode Text" theo UTF-16, chỉ "CSV UTF-8"
+ * mới là UTF-8. Đọc cứng bằng UTF-8 sẽ biến chữ có dấu thành ký tự lỗi nên ở đây
+ * nhận diện theo thứ tự: BOM, UTF-8 hợp lệ, rồi mới đến Windows-1258.
+ */
+export function decodeCsv(buffer: Buffer): string {
+  if (buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf)
+    return buffer.subarray(3).toString("utf8");
+  if (buffer[0] === 0xff && buffer[1] === 0xfe)
+    return buffer.subarray(2).toString("utf16le");
+  if (buffer[0] === 0xfe && buffer[1] === 0xff) {
+    const body = buffer.subarray(2);
+    // swap16 đòi hỏi độ dài chẵn; bỏ byte lẻ ở cuối (nếu có) rồi đổi thứ tự byte.
+    const swapped = Buffer.from(body.subarray(0, body.length - (body.length % 2)));
+    return swapped.swap16().toString("utf16le");
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    // Không phải UTF-8 hợp lệ: thử bảng mã ANSI tiếng Việt.
+  }
+  try {
+    // Windows-1258 tách dấu thanh thành ký tự riêng; NFC ghép lại thành chữ có dấu.
+    return new TextDecoder("windows-1258").decode(buffer).normalize("NFC");
+  } catch {
+    // Bản Node không có đủ bảng mã (small-icu): đọc từng byte, còn hơn báo lỗi.
+    return buffer.toString("latin1");
+  }
 }
 
 /** Tokenize CSV while retaining the physical line where each logical record starts. */
@@ -68,7 +100,7 @@ export class ImportFileParser {
       throw new BadRequestException("Tệp tối đa 5 MB");
     let records: SourceRecord[] = [];
     if (/\.csv$/i.test(file.originalname))
-      records = csvRecords(file.buffer.toString("utf8"));
+      records = csvRecords(decodeCsv(file.buffer));
     else if (/\.xlsx$/i.test(file.originalname)) {
       try {
         const workbook = new ExcelJS.Workbook();
@@ -94,7 +126,7 @@ export class ImportFileParser {
         if (e instanceof BadRequestException) throw e;
         throw new BadRequestException("Không đọc được workbook XLSX");
       }
-    } else throw new BadRequestException("Chỉ nhận tệp CSV UTF-8 hoặc XLSX");
+    } else throw new BadRequestException("Chỉ nhận tệp CSV hoặc XLSX");
     if (records.length < 2)
       throw new BadRequestException(
         "Tệp cần tiêu đề và ít nhất một dòng dữ liệu",

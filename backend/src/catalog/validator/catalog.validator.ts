@@ -26,7 +26,8 @@ export class CatalogInputValidator {
   static query(raw: Record<string, unknown>): CatalogQuery {
     const schema = z.object({
       page: z.coerce.number().int().min(1).default(1),
-      pageSize: z.coerce.number().int().min(1).max(100).default(10),
+      // Up to 500 rows per page (see term.dto.ts); 1000+ is still rejected.
+      pageSize: z.coerce.number().int().min(1).max(500).default(10),
       search: z.string().max(200).optional(),
       termId: z.string().uuid().optional(),
       trainingSystemId: z.string().uuid().optional(),
