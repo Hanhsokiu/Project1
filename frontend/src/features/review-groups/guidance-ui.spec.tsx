@@ -49,6 +49,11 @@ const account = (...roles: Role[]): TestUser => ({
 const state = vi.hoisted(() => ({
   user: { roles: ["STUDENT"], permissions: [] } as TestUser,
 }));
+// Kiểm theo chế độ API (quyền thật) để kết quả không phụ thuộc biến môi trường VITE_AUTH_API.
+vi.mock("../../shared/api/api-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/api/api-session")>()),
+  AUTH_API: true,
+}));
 vi.mock("../../shared/hooks/use-workspace", () => ({
   useWorkspace: () => ({ user: state.user }),
 }));

@@ -6,18 +6,20 @@ import {
 } from "./import.repository";
 import type { LecturerImportRow, StudentImportRow } from "../dto/catalog.dto";
 
-type Call = { op: string; args: any };
+/** Bản ghi giả: data có thể là mảng (createMany) hoặc một đối tượng (update). */
+type Row = { [key: string]: unknown; id: string };
+type Call = { op: string; args: { data: Row[] & Row; where: Row } };
 /** CSDL giả ghi lại từng lệnh để kiểm tra số lượt gọi, thứ tự và nội dung dữ liệu. */
 function fakeDb(extra: Record<string, unknown> = {}) {
   const calls: Call[] = [];
   const op = (name: string) =>
     vi.fn(async (args: unknown) => {
-      calls.push({ op: name, args });
+      calls.push({ op: name, args: args as Call["args"] });
       return { count: 0 };
     });
   const db = {
     role: {
-      findUnique: vi.fn(async ({ where }: any) => ({
+      findUnique: vi.fn(async ({ where }: { where: { name: string } }) => ({
         id: `role-${where.name}`,
         name: where.name,
       })),
@@ -101,15 +103,15 @@ describe("ImportUnitOfWork.applyStudents: creating students in batches", () => {
     const ids = await unit().applyStudents(rows, "term", "system", hashesFor(rows));
     const accounts = named("userAccount.createMany")[0].args.data;
     const students = named("student.createMany")[0].args.data;
-    expect(students.map((s: any) => s.studentCode)).toEqual(
+    expect(students.map((s: Row) => s.studentCode)).toEqual(
       rows.map((r) => r.values.studentCode),
     );
-    expect(students.map((s: any) => s.userId)).toEqual(
-      accounts.map((a: any) => a.id),
+    expect(students.map((s: Row) => s.userId)).toEqual(
+      accounts.map((a: Row) => a.id),
     );
-    expect(students.map((s: any) => s.id)).toEqual(ids);
+    expect(students.map((s: Row) => s.id)).toEqual(ids);
     expect(named("userRole.createMany")[0].args.data).toEqual(
-      accounts.map((a: any) => ({ userId: a.id, roleId: "role-STUDENT" })),
+      accounts.map((a: Row) => ({ userId: a.id, roleId: "role-STUDENT" })),
     );
     expect(named("termStudent.createMany")[0].args.data).toEqual(
       ids.map((studentId) => ({ termId: "term", studentId })),
@@ -240,7 +242,7 @@ describe("ImportUnitOfWork.applyStudents: updating existing students", () => {
 });
 
 const lecturerContext = (over: Record<string, unknown> = {}) => ({
-  lecturers: [] as any[],
+  lecturers: [] as Record<string, unknown>[],
   accounts: [],
   departments: [{ id: "dept-1", code: "CNPM", name: "Phần mềm" }],
   areas: [
@@ -362,8 +364,9 @@ describe("ImportUnitOfWork.applyLecturers", () => {
 describe("ImportRepository.serializable", () => {
   const make = () => {
     const prisma = {
-      $transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
-        callback({}),
+      $transaction: vi.fn(
+        async (callback: (tx: unknown) => unknown, _options?: unknown) =>
+          callback({}),
       ),
     };
     return { prisma, repo: new ImportRepository(prisma as never, {} as never) };
