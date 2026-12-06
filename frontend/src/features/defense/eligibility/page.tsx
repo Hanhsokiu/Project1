@@ -11,12 +11,21 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Anchored,
   Button,
   Card,
-  Field,
+  DefensePage,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+  Field,
+  Actions,
+} from "../defense-ui";
 import { eligibilityApi as api } from "./api";
 import {
   EligibilityCommandForm,
@@ -25,14 +34,19 @@ import {
   eligibilityError,
   eligibilityLabels,
 } from "./components";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { keepPreviousForTerm } from "../../../shared/data/keep-previous";
 
+const TITLE = "Xét điều kiện bảo vệ";
 export function EligibilityPage() {
   return AUTH_API ? (
     <EligibilityContent />
   ) : (
-    <Notice>
-      Xét điều kiện bảo vệ cần API và tài khoản của hệ thống nhóm.
-    </Notice>
+    <DefensePage step="eligibility" title={TITLE}>
+      <Notice>
+        Xét điều kiện bảo vệ cần API và tài khoản của hệ thống nhóm.
+      </Notice>
+    </DefensePage>
   );
 }
 function EligibilityContent() {
@@ -41,11 +55,12 @@ function EligibilityContent() {
     [params, setParams] = useSearchParams();
   const termId = params.get("termId") ?? "",
     requested = params.get("termStudentId") ?? "";
+  const querySearch = useDebouncedValue(params.get("search") ?? "");
   const parsed = EligibilityQuerySchema.safeParse({
     termId,
     page: params.get("page") ?? 1,
     limit: 20,
-    search: params.get("search") ?? "",
+    search: querySearch,
     preview: params.get("preview") || undefined,
     official: params.get("official") || undefined,
   });
@@ -85,6 +100,7 @@ function EligibilityContent() {
     queryKey: ["eligibility-list", user?.id, query],
     queryFn: () => api.list(query!),
     enabled: !!user && !!query,
+    placeholderData: keepPreviousForTerm("eligibility-list", user?.id, termId),
   });
   const detail = useQuery({
     queryKey: ["eligibility-detail", user?.id, termId, requested],
@@ -156,36 +172,76 @@ function EligibilityContent() {
     setMessage("");
     setParams(next);
   };
+  const isFaculty = !!user?.roles.includes("FACULTY"),
+    isStudent =
+      !isFaculty &&
+      !user?.roles.includes("LECTURER") &&
+      !!user?.roles.includes("STUDENT");
+  const goPage = (page: number) => {
+    const next = new URLSearchParams(params);
+    next.set("page", String(page));
+    setParams(next);
+  };
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Xét điều kiện bảo vệ"
-        description="Kiểm tra chứng cứ, quyết định của Khoa và chốt danh sách là các bước riêng."
-      />
-      {terms.isLoading && <Notice>Đang tải đợt…</Notice>}
-      {terms.error && <Notice>{eligibilityError(terms.error)}</Notice>}
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={termId}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {terms.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Tìm mã sinh viên, họ tên, đề tài">
+    <DefensePage
+      step="eligibility"
+      title={TITLE}
+      termId={termId}
+      description={
+        isFaculty
+          ? "Kiểm tra chứng cứ của từng sinh viên, quyết định ai đủ điều kiện bảo vệ rồi chốt danh sách. Kiểm tra, quyết định và chốt là ba bước riêng."
+          : isStudent
+            ? "Xem hồ sơ của bạn đã đủ điều kiện bảo vệ chưa và còn thiếu gì."
+            : "Xem tình trạng đủ điều kiện bảo vệ của các sinh viên trong phạm vi bạn phụ trách."
+      }
+    >
+      <Guide>
+        {isFaculty ? (
+          <ol>
+            <li>
+              Chọn đợt đồ án ở khung bên dưới để hiện danh sách sinh viên.
+            </li>
+            <li>
+              Bấm “Xem chứng cứ” ở một sinh viên để đọc các mục hệ thống đã kiểm
+              tra.
+            </li>
+            <li>
+              Ở phần “Khoa kiểm tra và quyết định”, lưu kết quả kiểm tra rồi ghi
+              quyết định.
+            </li>
+            <li>
+              Tick các sinh viên đã được quyết định đủ điều kiện, ghi lý do và
+              bấm chốt danh sách.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>Chọn đợt đồ án ở khung bên dưới.</li>
+            <li>Bấm “Xem chứng cứ” để biết từng mục đã đạt hay còn thiếu.</li>
+          </ol>
+        )}
+      </Guide>
+      {terms.isLoading && <Loading text="Đang tải đợt…" />}
+      {terms.error && (
+        <Notice tone="danger">{eligibilityError(terms.error)}</Notice>
+      )}
+      <FilterPanel
+        description="Chọn đợt rồi lọc theo sinh viên hoặc trạng thái."
+        badge={list.data ? `${list.data.total} hồ sơ` : undefined}
+      >
+        <TermSelect
+          value={termId}
+          terms={terms.data}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Tìm mã sinh viên, họ tên, đề tài" grow>
           <input
             value={params.get("search") ?? ""}
             onChange={(e) => update("search", e.target.value)}
             maxLength={200}
           />
-        </Field>
-        <Field label="Kết quả kiểm tra">
+        </ToolbarField>
+        <ToolbarField label="Kết quả kiểm tra">
           <select
             value={params.get("preview") ?? ""}
             onChange={(e) => update("preview", e.target.value)}
@@ -204,8 +260,8 @@ function EligibilityContent() {
               </option>
             ))}
           </select>
-        </Field>
-        <Field label="Trạng thái Khoa">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái Khoa">
           <select
             value={params.get("official") ?? ""}
             onChange={(e) => update("official", e.target.value)}
@@ -224,16 +280,40 @@ function EligibilityContent() {
               </option>
             ))}
           </select>
-        </Field>
-      </Card>
-      {!!termId && !query && <Notice>Bộ lọc không hợp lệ.</Notice>}
-      {list.isLoading && <Notice>Đang tải hồ sơ…</Notice>}
-      {list.error && <Notice>{eligibilityError(list.error)}</Notice>}
+        </ToolbarField>
+      </FilterPanel>
+      {!!termId && !query && (
+        <Notice tone="warning">Bộ lọc không hợp lệ.</Notice>
+      )}
+      {list.isLoading && <Loading text="Đang tải hồ sơ…" />}
+      {list.error && (
+        <Notice tone="danger">{eligibilityError(list.error)}</Notice>
+      )}
+      {message && (
+        <Anchored>
+          <Notice tone="success">{message}</Notice>
+        </Anchored>
+      )}
+      {mutation.error && (
+        <Anchored>
+          <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
+        </Anchored>
+      )}
       {list.data && (
-        <Card>
+        <ListPanel
+          title="Danh sách hồ sơ"
+          description={
+            isFaculty
+              ? "Tick ô đầu dòng để chọn hồ sơ cần chốt, hoặc bấm “Xem chứng cứ” để mở chi tiết."
+              : "Bấm “Xem chứng cứ” để mở chi tiết từng hồ sơ."
+          }
+          badge={`${list.data.total} hồ sơ`}
+        >
           <EligibilityRows
             items={list.data.items}
             chosen={chosen.map((v) => v.termStudentId)}
+            selectable={isFaculty}
+            selectedId={requested}
             select={(v) => {
               const next = new URLSearchParams(params);
               next.set("termStudentId", v.termStudentId);
@@ -248,39 +328,49 @@ function EligibilityContent() {
               )
             }
           />
-          <p>
-            {list.data.total} hồ sơ · Trang {list.data.page}
-          </p>
-          <Button
-            variant="secondary"
-            disabled={list.data.page <= 1}
-            onClick={() => {
-              const next = new URLSearchParams(params);
-              next.set("page", String(list.data.page - 1));
-              setParams(next);
-            }}
-          >
-            Trước
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={list.data.page * list.data.limit >= list.data.total}
-            onClick={() => {
-              const next = new URLSearchParams(params);
-              next.set("page", String(list.data.page + 1));
-              setParams(next);
-            }}
-          >
-            Sau
-          </Button>
-        </Card>
+          <ListPager
+            page={list.data.page}
+            limit={list.data.limit}
+            total={list.data.total}
+            noun="hồ sơ"
+            onChange={goPage}
+          />
+        </ListPanel>
       )}
-      {user?.roles.includes("FACULTY") && (
-        <Card title={`Chốt các hồ sơ được chọn (${chosen.length})`}>
-          <p>
-            Chỉ chốt nhóm được chọn trong phạm vi được cấp quyền; thao tác này
-            không khóa toàn đợt.
-          </p>
+      {detail.isLoading && requested && <Loading text="Đang tải chứng cứ…" />}
+      {detail.error && (
+        <Notice tone="danger">{eligibilityError(detail.error)}</Notice>
+      )}
+      {view && (
+        <Anchored key={view.termStudentId}>
+          <EligibilityEvidence view={view} />
+          {view.proposalId &&
+            user?.permissions?.includes("final-report:read") &&
+            user.permissions.includes("defense-confirmation:read") && (
+              <Actions>
+                <Link
+                  className="btn btn-secondary"
+                  to={`/guidance/final-report?termId=${encodeURIComponent(view.termId)}&proposalId=${encodeURIComponent(view.proposalId)}`}
+                >
+                  Xem và tải PDF qua hồ sơ cuối
+                </Link>
+              </Actions>
+            )}
+          {isFaculty && (
+            <EligibilityCommandForm
+              key={`${view.termStudentId}:${view.revision}`}
+              view={view}
+              pending={mutation.isPending}
+              submit={(action, body) => mutation.mutate({ action, body })}
+            />
+          )}
+        </Anchored>
+      )}
+      {isFaculty && (
+        <Card
+          title={`Chốt các hồ sơ được chọn (${chosen.length})`}
+          description="Chỉ chốt nhóm được chọn trong phạm vi được cấp quyền; thao tác này không khóa toàn đợt."
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -295,16 +385,18 @@ function EligibilityContent() {
             <Field label="Lý do chốt danh sách">
               <textarea name="reason" required maxLength={4000} />
             </Field>
-            <Button
-              type="submit"
-              disabled={
-                mutation.isPending ||
-                !chosen.length ||
-                !user.permissions?.includes("defense-eligibility:finalize")
-              }
-            >
-              Chốt danh sách được chọn
-            </Button>
+            <Actions>
+              <Button
+                type="submit"
+                disabled={
+                  mutation.isPending ||
+                  !chosen.length ||
+                  !user?.permissions?.includes("defense-eligibility:finalize")
+                }
+              >
+                Chốt danh sách được chọn
+              </Button>
+            </Actions>
           </form>
           {!chosen.length && (
             <Notice>
@@ -314,32 +406,6 @@ function EligibilityContent() {
           )}
         </Card>
       )}
-      {detail.isLoading && requested && <Notice>Đang tải chứng cứ…</Notice>}
-      {detail.error && <Notice>{eligibilityError(detail.error)}</Notice>}
-      {view && (
-        <>
-          <EligibilityEvidence view={view} />
-          {view.proposalId &&
-            user?.permissions?.includes("final-report:read") &&
-            user.permissions.includes("defense-confirmation:read") && (
-              <Link
-                to={`/guidance/final-report?termId=${encodeURIComponent(view.termId)}&proposalId=${encodeURIComponent(view.proposalId)}`}
-              >
-                Xem và tải PDF qua hồ sơ cuối
-              </Link>
-            )}
-          {user?.roles.includes("FACULTY") && (
-            <EligibilityCommandForm
-              key={`${view.termStudentId}:${view.revision}`}
-              view={view}
-              pending={mutation.isPending}
-              submit={(action, body) => mutation.mutate({ action, body })}
-            />
-          )}
-        </>
-      )}
-      {mutation.error && <Notice>{eligibilityError(mutation.error)}</Notice>}
-      {message && <Notice>{message}</Notice>}
-    </div>
+    </DefensePage>
   );
 }

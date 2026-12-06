@@ -11,13 +11,23 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Actions,
+  Anchored,
   Button,
   Card,
+  CheckOption,
+  DefensePage,
   Empty,
-  Field,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+  useDefenseRole,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import { scheduleApi as api } from "./api";
 import {
@@ -32,15 +42,21 @@ type Command =
   | { action: "save"; id: string | null; body: ScheduleSave }
   | { action: "assign"; body: ScheduleBatch }
   | { action: "finalize" | "publish" | "cancel"; body: ScheduleCommand };
+const TITLE = "Lịch bảo vệ đồ án";
+const DESCRIPTION =
+  "Ngày, buổi, phòng và thứ tự Tên + Họ đệm. Thời gian hiển thị theo giờ Việt Nam.";
 export function SchedulePage() {
   return AUTH_API ? (
     <ScheduleContent />
   ) : (
-    <Notice>Lịch bảo vệ cần API và quyền truy cập của hệ thống nhóm.</Notice>
+    <DefensePage step="schedule" title={TITLE} description={DESCRIPTION}>
+      <Notice>Lịch bảo vệ cần API và quyền truy cập của hệ thống nhóm.</Notice>
+    </DefensePage>
   );
 }
 function ScheduleContent() {
   const user = useApiSession(),
+    { isFaculty } = useDefenseRole(),
     client = useQueryClient(),
     [params, setParams] = useSearchParams(),
     termId = params.get("termId") ?? "",
@@ -160,37 +176,61 @@ function ScheduleContent() {
         ) ?? [],
     current = w?.schedules.find((s) => s.id === sessionId),
     pending = mutation.isPending || preview.isPending;
+  const staff = isFaculty && w?.mode !== "PERSONAL";
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Lịch bảo vệ đồ án"
-        description="Ngày, buổi, phòng và thứ tự Tên + Họ đệm. Thời gian hiển thị theo giờ Việt Nam."
-      />
-      {terms.isLoading && <Notice>Đang tải đợt…</Notice>}
-      {terms.error && <Notice>{eligibilityError(terms.error)}</Notice>}
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={termId}
-            disabled={pending}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {terms.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Ngày">
+    <DefensePage
+      step="schedule"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={termId}
+    >
+      <Guide>
+        {staff ? (
+          <ol>
+            <li>Chọn đợt đồ án để xem các phiên bảo vệ đã có.</li>
+            <li>
+              Tích chọn hội đồng cần xếp lịch rồi bấm “Đề xuất lịch” để hệ thống
+              chia sáng/chiều và thứ tự sinh viên; hoặc tự tạo một phiên ở phần
+              “Tạo phiên mới”.
+            </li>
+            <li>
+              Mở một phiên bằng “Xem lịch”, kiểm tra không còn cảnh báo rồi bấm
+              “Chốt lịch”.
+            </li>
+            <li>
+              Sau khi chốt, bấm “Công bố lịch” để sinh viên và giảng viên xem
+              được.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>Chọn đợt đồ án để xem lịch đã được công bố cho bạn.</li>
+            <li>Bấm “Xem lịch” để biết phòng, giờ bắt đầu và thứ tự bảo vệ.</li>
+          </ol>
+        )}
+      </Guide>
+      {terms.isLoading && <Loading text="Đang tải đợt…" />}
+      {terms.error && (
+        <Notice tone="danger">{eligibilityError(terms.error)}</Notice>
+      )}
+      <FilterPanel
+        description="Chọn đợt rồi lọc theo ngày, buổi, hội đồng, phòng, sinh viên hoặc trạng thái."
+        badge={w ? `${filtered.length} phiên` : undefined}
+      >
+        <TermSelect
+          value={termId}
+          terms={terms.data}
+          disabled={pending}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Ngày">
           <input
             type="date"
             value={date}
             onChange={(e) => update("date", e.target.value)}
           />
-        </Field>
-        <Field label="Buổi">
+        </ToolbarField>
+        <ToolbarField label="Buổi">
           <select
             value={period}
             onChange={(e) => update("period", e.target.value)}
@@ -199,8 +239,8 @@ function ScheduleContent() {
             <option value="MORNING">Sáng</option>
             <option value="AFTERNOON">Chiều</option>
           </select>
-        </Field>
-        <Field label="Hội đồng">
+        </ToolbarField>
+        <ToolbarField label="Hội đồng">
           <select
             value={committeeId}
             onChange={(e) => update("committeeId", e.target.value)}
@@ -219,8 +259,8 @@ function ScheduleContent() {
                 </option>
               ))}
           </select>
-        </Field>
-        <Field label="Phòng">
+        </ToolbarField>
+        <ToolbarField label="Phòng">
           <select
             value={roomId}
             onChange={(e) => update("roomId", e.target.value)}
@@ -234,15 +274,15 @@ function ScheduleContent() {
               </option>
             ))}
           </select>
-        </Field>
-        <Field label="Sinh viên">
+        </ToolbarField>
+        <ToolbarField label="Sinh viên" grow>
           <input
             value={search}
             maxLength={200}
             onChange={(e) => update("search", e.target.value)}
           />
-        </Field>
-        <Field label="Trạng thái">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái">
           <select
             value={state}
             onChange={(e) => update("state", e.target.value)}
@@ -260,7 +300,7 @@ function ScheduleContent() {
               </option>
             ))}
           </select>
-        </Field>
+        </ToolbarField>
         <Button
           variant="secondary"
           disabled={pending}
@@ -271,52 +311,54 @@ function ScheduleContent() {
         >
           Tải lại lịch
         </Button>
-      </Card>
+      </FilterPanel>
       {query.isLoading && termId && (
-        <Notice>Đang tải lịch và chứng cứ nguồn…</Notice>
+        <Loading text="Đang tải lịch và chứng cứ nguồn…" />
       )}
-      {query.error && <Notice>{eligibilityError(query.error)}</Notice>}
-      {mutation.error && <Notice>{eligibilityError(mutation.error)}</Notice>}
-      {preview.error && <Notice>{eligibilityError(preview.error)}</Notice>}
+      {query.error && (
+        <Notice tone="danger">{eligibilityError(query.error)}</Notice>
+      )}
+      {mutation.error && (
+        <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
+      )}
+      {preview.error && (
+        <Notice tone="danger">{eligibilityError(preview.error)}</Notice>
+      )}
       {mutation.isPending && <Notice>Đang lưu lịch…</Notice>}
-      {message && <Notice>{message}</Notice>}
+      {message && <Notice tone="success">{message}</Notice>}
       {!termId && <Empty title="Chọn đợt để xem lịch bảo vệ" />}
       {w && (
         <>
           <ScheduleReasons values={w.blockers} />
-          <Card
+          <ListPanel
             title={
               w.mode === "PERSONAL"
                 ? "Lịch cá nhân đã công bố"
                 : "Danh sách lịch bảo vệ"
             }
+            description="Bấm “Xem lịch” để xem phòng, giờ và thứ tự bảo vệ của từng phiên."
+            badge={`${filtered.length} phiên`}
           >
             <ScheduleRows
               items={filtered.slice((page - 1) * 20, page * 20)}
+              selectedId={sessionId}
               select={(id) => update("sessionId", id)}
             />
-            <p>
-              {filtered.length} phiên · Trang {page}
-            </p>
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => update("page", String(page - 1))}
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page * 20 >= filtered.length}
-              onClick={() => update("page", String(page + 1))}
-            >
-              Sau
-            </Button>
-          </Card>
+            <ListPager
+              page={page}
+              limit={20}
+              total={filtered.length}
+              noun="phiên"
+              onChange={(value) => update("page", String(value))}
+            />
+          </ListPanel>
           {w.mode === "FACULTY" && (
             <>
               {w.policy && (
-                <Card title={`Chính sách ${w.policy.version}`}>
+                <Card
+                  title={`Chính sách ${w.policy.version}`}
+                  description="Khung giờ và giới hạn đã được duyệt; hệ thống tự kiểm tra khi xếp lịch."
+                >
                   <p>{w.policy.reference}</p>
                   <p>
                     Sáng {w.policy.periods.MORNING.start}–
@@ -328,37 +370,46 @@ function ScheduleContent() {
                   </p>
                 </Card>
               )}
-              <Card title="Đề xuất tự động">
+              <Card
+                title="Đề xuất tự động"
+                description="Tích chọn các hội đồng cần xếp lịch, hệ thống sẽ gợi ý ngày, buổi, phòng và thứ tự."
+              >
                 <p>Giữ các phiên đã có, chỉ xếp sinh viên chưa có lịch.</p>
-                {w.sources.map((s) => (
-                  <label key={s.committeeId} className="block">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(s.committeeId)}
-                      disabled={pending}
-                      onChange={(e) =>
-                        setSelected(
-                          e.target.checked
-                            ? [...selected, s.committeeId]
-                            : selected.filter((id) => id !== s.committeeId),
-                        )
-                      }
-                    />
-                    {s.code} · {s.students.length} sinh viên
-                    <ScheduleReasons values={s.issues} />
-                  </label>
-                ))}
-                <Button
-                  disabled={
-                    pending ||
-                    !w.permissions.create ||
-                    !w.schemaReady ||
-                    !w.policy
-                  }
-                  onClick={() => preview.mutate()}
-                >
-                  Đề xuất lịch sáng/chiều
-                </Button>
+                <div className="dfn-check-list">
+                  {w.sources.map((s) => (
+                    <div key={s.committeeId} className="dfn-candidate">
+                      <CheckOption
+                        checked={selected.includes(s.committeeId)}
+                        disabled={pending}
+                        onChange={(checked) =>
+                          setSelected(
+                            checked
+                              ? [...selected, s.committeeId]
+                              : selected.filter((id) => id !== s.committeeId),
+                          )
+                        }
+                      >
+                        <strong>
+                          {s.code} · {s.students.length} sinh viên
+                        </strong>
+                      </CheckOption>
+                      <ScheduleReasons values={s.issues} />
+                    </div>
+                  ))}
+                </div>
+                <Actions>
+                  <Button
+                    disabled={
+                      pending ||
+                      !w.permissions.create ||
+                      !w.schemaReady ||
+                      !w.policy
+                    }
+                    onClick={() => preview.mutate()}
+                  >
+                    Đề xuất lịch sáng/chiều
+                  </Button>
+                </Actions>
                 {!w.permissions.create && (
                   <ScheduleReasons values={["FACULTY_PERMISSION_REQUIRED"]} />
                 )}
@@ -384,12 +435,14 @@ function ScheduleContent() {
                   }
                 />
               )}
-              <Button
-                variant="secondary"
-                onClick={() => update("sessionId", "")}
-              >
-                Tạo phiên mới
-              </Button>
+              <Actions>
+                <Button
+                  variant="secondary"
+                  onClick={() => update("sessionId", "")}
+                >
+                  Tạo phiên mới
+                </Button>
+              </Actions>
               <ScheduleEditor
                 key={`${user?.id}:${termId}:${current?.id ?? "new"}:${current?.revision}:${w.rosterHash}`}
                 workspace={w}
@@ -402,19 +455,21 @@ function ScheduleContent() {
             </>
           )}
           {current && (
-            <ScheduleDetail
-              key={`${user?.id}:${termId}:${current.id}:${current.revision}`}
-              workspace={w}
-              schedule={current}
-              pending={pending}
-              transition={(action, body) => mutation.mutate({ action, body })}
-            />
+            <Anchored key={current.id}>
+              <ScheduleDetail
+                key={`${user?.id}:${termId}:${current.id}:${current.revision}`}
+                workspace={w}
+                schedule={current}
+                pending={pending}
+                transition={(action, body) => mutation.mutate({ action, body })}
+              />
+            </Anchored>
           )}
           {sessionId && !current && (
             <Empty title="Không tìm thấy lịch trong phạm vi được phép" />
           )}
         </>
       )}
-    </div>
+    </DefensePage>
   );
 }

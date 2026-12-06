@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { SubmissionSession } from "../submissions/submission.repository";
 import { groupError } from "../../topic/review-groups/review-group.errors";
+import { defenseReadTransaction } from "../../defense/read-transaction";
 const reviewInclude = {
   refReviewerUserId: {
     select: { username: true, lecturer: { select: { fullName: true } } },
@@ -24,7 +25,7 @@ export class ProgressSession extends SubmissionSession {
   addReopen(data: Prisma.GuidanceReopenUncheckedCreateInput) {
     return this.progressDb.guidanceReopen.create({ data });
   }
-  constructor(private readonly progressDb: Prisma.TransactionClient) {
+  constructor(readonly progressDb: Prisma.TransactionClient) {
     super(progressDb);
   }
   reviews(submissionId: string) {
@@ -96,6 +97,35 @@ export class ProgressSession extends SubmissionSession {
       orderBy: [{ deadline: "asc" }, { id: "asc" }],
     });
   }
+  /** Task của nhiều kế hoạch trong một truy vấn; mỗi kế hoạch giữ đúng thứ tự (deadline, id) như monitorTasks. */
+  async monitorTasksFor(planIds: string[]) {
+    const rows = await this.progressDb.task.findMany({
+      where: { guidancePlanId: { in: planIds } },
+      include: {
+        _count: { select: { submissions: true } },
+        pr2bTaskWorkflowTaskId: {
+          include: {
+            refPeriodId: true,
+            refCurrentSubmissionId: {
+              include: {
+                pr2bSubmissionWorkflowSubmissionId: {
+                  include: { refEffectiveReviewId: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ deadline: "asc" }, { id: "asc" }],
+    });
+    const byPlan = new Map<string, typeof rows>();
+    for (const t of rows) {
+      const list = byPlan.get(t.guidancePlanId) ?? [];
+      list.push(t);
+      byPlan.set(t.guidancePlanId, list);
+    }
+    return byPlan;
+  }
   meeting(id: string) {
     return this.progressDb.guidanceMeeting.findUnique({
       where: { id },
@@ -151,11 +181,17 @@ export class ProgressRepository {
   async transaction<T>(
     work: (s: ProgressSession) => Promise<T>,
     mutation = false,
+    batched = false,
   ): Promise<T> {
     for (let attempt = 0; ; attempt++)
       try {
         return await this.prisma.$transaction(
-          (tx) => work(new ProgressSession(tx)),
+          (tx) =>
+            work(
+              new ProgressSession(
+                batched && !mutation ? defenseReadTransaction(tx) : tx,
+              ),
+            ),
           {
             isolationLevel: mutation ? "Serializable" : "RepeatableRead",
             maxWait: 10000,

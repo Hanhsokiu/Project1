@@ -7,12 +7,19 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Anchored,
   Button,
-  Card,
-  Field,
+  DefensePage,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+  useDefenseRole,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import {
   reviewerGradeApi as api,
@@ -24,17 +31,29 @@ import {
   ReviewerGradeEditor,
   ReviewerGradeRows,
 } from "./components";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { keepPreviousForTerm } from "../../../shared/data/keep-previous";
+const TITLE = "Nhận xét và chấm điểm phản biện";
+const DESCRIPTION =
+  "Phiếu riêng của giảng viên phản biện; nguồn phân công và PDF được kiểm tra lại khi lưu.";
 export function ReviewerGradePage() {
   return AUTH_API ? (
     <ReviewerGradeContent />
   ) : (
-    <Notice>
-      Chấm phản biện cần API và tài khoản giảng viên của hệ thống nhóm.
-    </Notice>
+    <DefensePage
+      step="reviewer-grading"
+      title={TITLE}
+      description={DESCRIPTION}
+    >
+      <Notice>
+        Chấm phản biện cần API và tài khoản giảng viên của hệ thống nhóm.
+      </Notice>
+    </DefensePage>
   );
 }
 function ReviewerGradeContent() {
   const u = useApiSession(),
+    { isFaculty } = useDefenseRole(),
     client = useQueryClient(),
     [params, setParams] = useSearchParams(),
     actor = u?.id ?? "",
@@ -52,9 +71,10 @@ function ReviewerGradeContent() {
       null,
     ),
     keyMap = useRef(new Map<string, string>());
+  const querySearch = useDebouncedValue(params.get("search") ?? "");
   const parsed = ReviewerGradeQuerySchema.safeParse({
       termId: term,
-      search: params.get("search") ?? "",
+      search: querySearch,
       state: params.get("state") || undefined,
       page: params.get("page") ?? 1,
       limit: 20,
@@ -76,6 +96,7 @@ function ReviewerGradeContent() {
     queryKey: q ? keys.list(actor, q) : ["reviewer-grade-invalid", actor, term],
     queryFn: () => api.list(q!),
     enabled: allowed && !!q,
+    placeholderData: keepPreviousForTerm("reviewer-grade-list", actor, term),
   });
   const detail = useQuery({
     queryKey: keys.detail(actor, term, member, reviewer),
@@ -133,10 +154,16 @@ function ReviewerGradeContent() {
   };
   if (!allowed)
     return (
-      <Notice>
-        Không có quyền xem/chấm phản biện. Sinh viên chưa được công bố điểm hoặc
-        nhận xét.
-      </Notice>
+      <DefensePage
+        step="reviewer-grading"
+        title={TITLE}
+        description={DESCRIPTION}
+      >
+        <Notice tone="warning">
+          Không có quyền xem/chấm phản biện. Sinh viên chưa được công bố điểm
+          hoặc nhận xét.
+        </Notice>
+      </DefensePage>
     );
   const view =
     detail.data?.termId === term &&
@@ -145,33 +172,53 @@ function ReviewerGradeContent() {
       ? detail.data
       : null;
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Nhận xét và chấm điểm phản biện"
-        description="Phiếu riêng của GVPB; nguồn phân công và PDF được kiểm tra lại khi lưu."
-      />
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={term}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {terms.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Tìm sinh viên / đề tài">
+    <DefensePage
+      step="reviewer-grading"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={term}
+    >
+      <Guide>
+        {isFaculty ? (
+          <ol>
+            <li>Chọn đợt đồ án để xem các phiếu phản biện.</li>
+            <li>
+              Cột “Phiếu” cho biết giảng viên đã chấm chưa. Bấm “Xem phiếu phản
+              biện” để xem chi tiết.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>
+              Chọn đợt đồ án để hiện các sinh viên bạn được phân phản biện.
+            </li>
+            <li>
+              Bấm “Xem phiếu phản biện”, tải và đọc PDF báo cáo của sinh viên.
+            </li>
+            <li>
+              Nhập điểm theo từng tiêu chí và viết nhận xét, rồi “Lưu nháp” hoặc
+              “Chốt phiếu phản biện”.
+            </li>
+          </ol>
+        )}
+      </Guide>
+      <FilterPanel
+        description="Chọn đợt rồi lọc theo sinh viên, đề tài hoặc trạng thái phiếu."
+        badge={list.data ? `${list.data.total} hồ sơ` : undefined}
+      >
+        <TermSelect
+          value={term}
+          terms={terms.data}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Tìm sinh viên / đề tài" grow>
           <input
             value={params.get("search") ?? ""}
             maxLength={200}
             onChange={(e) => update("search", e.target.value)}
           />
-        </Field>
-        <Field label="Trạng thái phiếu">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái phiếu">
           <select
             value={params.get("state") ?? ""}
             onChange={(e) => update("state", e.target.value)}
@@ -185,7 +232,7 @@ function ReviewerGradeContent() {
               ),
             )}
           </select>
-        </Field>
+        </ToolbarField>
         <Button
           variant="secondary"
           onClick={() => {
@@ -196,21 +243,30 @@ function ReviewerGradeContent() {
         >
           Tải lại dữ liệu
         </Button>
-      </Card>
-      {terms.isLoading && <Notice>Đang tải đợt…</Notice>}
-      {terms.error && <Notice>{eligibilityError(terms.error)}</Notice>}
-      {term && !q && <Notice>Bộ lọc không hợp lệ.</Notice>}
-      {q && list.isLoading && <Notice>Đang tải hồ sơ phản biện…</Notice>}
-      {list.error && <Notice>{eligibilityError(list.error)}</Notice>}
+      </FilterPanel>
+      {terms.isLoading && <Loading text="Đang tải đợt…" />}
+      {terms.error && (
+        <Notice tone="danger">{eligibilityError(terms.error)}</Notice>
+      )}
+      {term && !q && <Notice tone="warning">Bộ lọc không hợp lệ.</Notice>}
+      {q && list.isLoading && <Loading text="Đang tải hồ sơ phản biện…" />}
+      {list.error && (
+        <Notice tone="danger">{eligibilityError(list.error)}</Notice>
+      )}
       {list.data && (
-        <Card>
+        <ListPanel
+          title="Danh sách hồ sơ phản biện"
+          description="Bấm “Xem phiếu phản biện” để mở phiếu của từng sinh viên."
+          badge={`${list.data.total} hồ sơ`}
+        >
           {!!list.data.blockers?.length && (
-            <Notice>
+            <Notice tone="warning">
               {list.data.blockers.map((b) => gradeLabels[b] ?? b).join("; ")}
             </Notice>
           )}
           <ReviewerGradeRows
             items={list.data.items}
+            selectedKey={member ? `${member}:${reviewer}` : undefined}
             select={(v) => {
               const n = new URLSearchParams(params);
               n.set("termStudentId", v.termStudentId);
@@ -218,58 +274,54 @@ function ReviewerGradeContent() {
               setParams(n);
             }}
           />
-          <p>
-            {list.data.total} hồ sơ · Trang {list.data.page}
-          </p>
-          <Button
-            variant="secondary"
-            disabled={list.data.page <= 1}
-            onClick={() => update("page", String(list.data!.page - 1))}
-          >
-            Trước
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={list.data.page * list.data.limit >= list.data.total}
-            onClick={() => update("page", String(list.data!.page + 1))}
-          >
-            Sau
-          </Button>
-        </Card>
+          <ListPager
+            page={list.data.page}
+            limit={list.data.limit}
+            total={list.data.total}
+            noun="hồ sơ"
+            onChange={(value) => update("page", String(value))}
+          />
+        </ListPanel>
       )}
-      {member && detail.isLoading && <Notice>Đang tải phiếu phản biện…</Notice>}
-      {detail.error && <Notice>{eligibilityError(detail.error)}</Notice>}
+      {member && detail.isLoading && (
+        <Loading text="Đang tải phiếu phản biện…" />
+      )}
+      {detail.error && (
+        <Notice tone="danger">{eligibilityError(detail.error)}</Notice>
+      )}
       {view && (
-        <ReviewerGradeEditor
-          key={JSON.stringify([
-            scope,
-            view.revision,
-            view.assignment,
-            view.report,
-            view.policyHash,
-            view.rubricHash,
-            view.schedule,
-            view.blockers,
-          ])}
-          view={view}
-          pending={mutation.isPending}
-          submit={(action, body) => {
-            setNotice(null);
-            mutation.mutate({ action, body, origin: scope });
-          }}
-          download={async () => {
-            if (!view.report) throw Error("Chưa có PDF");
-            const blob = await api.download(member, term, view.report.id);
-            if (live.current !== scope)
-              throw Error("Hồ sơ đã đổi; tải lại PDF.");
-            await saveReviewerPdf(blob);
-          }}
-        />
+        <Anchored key={`${view.termStudentId}:${view.reviewerId}`}>
+          <ReviewerGradeEditor
+            key={JSON.stringify([
+              scope,
+              view.revision,
+              view.assignment,
+              view.report,
+              view.policyHash,
+              view.rubricHash,
+              view.schedule,
+              view.blockers,
+            ])}
+            view={view}
+            pending={mutation.isPending}
+            submit={(action, body) => {
+              setNotice(null);
+              mutation.mutate({ action, body, origin: scope });
+            }}
+            download={async () => {
+              if (!view.report) throw Error("Chưa có PDF");
+              const blob = await api.download(member, term, view.report.id);
+              if (live.current !== scope)
+                throw Error("Hồ sơ đã đổi; tải lại PDF.");
+              await saveReviewerPdf(blob);
+            }}
+          />
+        </Anchored>
       )}
       {mutation.variables?.origin === scope && mutation.error && (
-        <Notice>{eligibilityError(mutation.error)}</Notice>
+        <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
       )}
-      {notice?.scope === scope && <Notice>{notice.text}</Notice>}
-    </div>
+      {notice?.scope === scope && <Notice tone="success">{notice.text}</Notice>}
+    </DefensePage>
   );
 }

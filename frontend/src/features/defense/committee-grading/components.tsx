@@ -9,12 +9,16 @@ import type {
   CommitteeGradeProgress,
 } from "@doan/shared";
 import {
+  Actions,
   Button,
   Card,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 import { gradeLabels } from "../reviewer-grading/components";
 export const committeeGradeLabels: Record<string, string> = {
   UC23_POLICY_NOT_EFFECTIVE:
@@ -43,53 +47,69 @@ export const committeeGradeLabels: Record<string, string> = {
 export function CommitteeGradeRows({
   items,
   select,
+  selectedKey,
 }: {
   items: CommitteeGradeView[];
   select: (v: CommitteeGradeView) => void;
+  selectedKey?: string;
 }) {
   if (!items.length)
     return <Empty title="Không có hồ sơ hội đồng trong phạm vi/bộ lọc" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Hội đồng / Vai trò</th>
-            <th>Sinh viên / Đề tài</th>
-            <th>Lịch / Thứ tự</th>
-            <th>Trạng thái phiếu</th>
-            <th>Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((v) => (
-            <tr key={`${v.committeeId}:${v.termStudentId}:${v.lecturerId}`}>
-              <td>
-                {v.committeeCode}
-                <p>
-                  {v.lecturerName} · {committeeGradeLabels[v.memberRole]}
-                </p>
+    <Table label="Danh sách phiếu chấm hội đồng">
+      <thead>
+        <tr>
+          <th>Hội đồng / Vai trò</th>
+          <th>Sinh viên / Đề tài</th>
+          <th>Lịch / Thứ tự</th>
+          <th>Trạng thái phiếu</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((v) => {
+          const key = `${v.committeeId}:${v.termStudentId}:${v.lecturerId}`;
+          return (
+            <tr
+              key={key}
+              className={selectedKey === key ? "is-selected" : undefined}
+            >
+              <td data-label="Hội đồng / Vai trò">
+                <div>
+                  <strong>{v.committeeCode}</strong>
+                  <small>
+                    {v.lecturerName} · {committeeGradeLabels[v.memberRole]}
+                  </small>
+                </div>
               </td>
-              <td>
-                {v.studentCode} · {v.studentName}
-                <p>{v.title}</p>
+              <td data-label="Sinh viên / Đề tài">
+                <div>
+                  <strong>
+                    {v.studentCode} · {v.studentName}
+                  </strong>
+                  <small>{v.title}</small>
+                </div>
               </td>
-              <td>
+              <td data-label="Lịch / Thứ tự">
                 {v.schedule
                   ? `${v.schedule.date} · ${v.schedule.period} · Lượt ${v.schedule.order}`
                   : "Chưa có lịch hiệu lực"}
               </td>
-              <td>{committeeGradeLabels[v.state]}</td>
-              <td>
+              <td data-label="Trạng thái phiếu">
+                <StatePill state={v.state}>
+                  {committeeGradeLabels[v.state]}
+                </StatePill>
+              </td>
+              <td data-label="Chi tiết">
                 <Button variant="secondary" onClick={() => select(v)}>
                   Xem phiếu hội đồng
                 </Button>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 export function CommitteeProgressRows({
@@ -100,8 +120,8 @@ export function CommitteeProgressRows({
   if (!items.length)
     return <Empty title="Chưa có tiến độ hội đồng trong phạm vi" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <>
+      <Table label="Tiến độ số phiếu hội đồng">
         <thead>
           <tr>
             <th>Hội đồng / Sinh viên</th>
@@ -117,22 +137,26 @@ export function CommitteeProgressRows({
         <tbody>
           {items.map((v) => (
             <tr key={`${v.committeeId}:${v.termStudentId}`}>
-              <td>
+              <td data-label="Hội đồng / Sinh viên">
                 {v.committeeCode} · {v.studentCode} · {v.studentName}
               </td>
-              <td>{v.requiredCount ?? "Chưa xác minh"}</td>
-              <td>{v.none}</td>
-              <td>{v.draft}</td>
-              <td>{v.finalized}</td>
-              <td>{v.stale}</td>
-              <td>{v.blocked}</td>
-              <td>{v.missingRequired ?? "Chưa xác minh"}</td>
+              <td data-label="Phiếu bắt buộc">
+                {v.requiredCount ?? "Chưa xác minh"}
+              </td>
+              <td data-label="Chưa chấm">{v.none}</td>
+              <td data-label="Nháp">{v.draft}</td>
+              <td data-label="Đã chốt">{v.finalized}</td>
+              <td data-label="Stale">{v.stale}</td>
+              <td data-label="Bị chặn">{v.blocked}</td>
+              <td data-label="Còn thiếu">
+                {v.missingRequired ?? "Chưa xác minh"}
+              </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
       <p>Tiến độ số phiếu; chưa phải điểm tổng hợp hoặc kết quả công bố.</p>
-    </div>
+    </>
   );
 }
 export function CommitteeGradeEditor({
@@ -197,7 +221,19 @@ export function CommitteeGradeEditor({
     submit(action, parsed.data);
   };
   return (
-    <Card title={`${view.studentCode} · ${view.studentName}`}>
+    <Card
+      title={`${view.studentCode} · ${view.studentName}`}
+      description={
+        canEdit
+          ? "Tải và đọc PDF, nhập điểm từng tiêu chí, viết nhận xét rồi lưu nháp hoặc chốt phiếu của bạn."
+          : undefined
+      }
+    >
+      <div className="dfn-pills">
+        <StatePill state={view.state}>
+          {committeeGradeLabels[view.state]}
+        </StatePill>
+      </div>
       <p>{view.title}</p>
       <p>
         {view.committeeCode} · {view.lecturerName} ·{" "}
@@ -217,37 +253,37 @@ export function CommitteeGradeEditor({
           PDF phiên bản {view.report.sequence} · {view.report.name}
         </p>
       ) : (
-        <Notice>Chưa có PDF cuối hợp lệ.</Notice>
+        <Notice tone="warning">Chưa có PDF cuối hợp lệ.</Notice>
       )}
-      <Button
-        variant="secondary"
-        disabled={!view.permissions.download || pending || downloading}
-        onClick={async () => {
-          setError("");
-          setDownloading(true);
-          try {
-            await download();
-          } catch (e) {
-            setError(e instanceof Error ? e.message : "Không tải được PDF.");
-          } finally {
-            setDownloading(false);
-          }
-        }}
-      >
-        {downloading ? "Đang tải PDF…" : "Tải PDF cuối"}
-      </Button>
-      {!!view.blockers.length && (
-        <Notice>
-          {view.blockers.map((b) => committeeGradeLabels[b] ?? b).join("; ")}
-        </Notice>
-      )}
-      {!!view.finalizeBlockers.length && (
-        <Notice>
-          {view.finalizeBlockers
-            .map((b) => committeeGradeLabels[b] ?? b)
-            .join("; ")}
-        </Notice>
-      )}
+      <Actions>
+        <Button
+          variant="secondary"
+          disabled={!view.permissions.download || pending || downloading}
+          onClick={async () => {
+            setError("");
+            setDownloading(true);
+            try {
+              await download();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Không tải được PDF.");
+            } finally {
+              setDownloading(false);
+            }
+          }}
+        >
+          {downloading ? "Đang tải PDF…" : "Tải PDF cuối"}
+        </Button>
+      </Actions>
+      <Reasons
+        values={view.blockers}
+        translate={(b) => committeeGradeLabels[b] ?? b}
+        title="Chưa thể chấm phiếu này"
+      />
+      <Reasons
+        values={view.finalizeBlockers}
+        translate={(b) => committeeGradeLabels[b] ?? b}
+        title="Chưa thể chốt phiếu"
+      />
       <p>
         Policy:{" "}
         {(canEdit ? view.policy?.version : view.gradedPolicyVersion) ??
@@ -266,26 +302,30 @@ export function CommitteeGradeEditor({
             send("finalize");
           }}
         >
-          {view.policy?.rubric.criteria.map((c) => (
-            <Field
-              key={c.id}
-              label={`${c.name} · ${c.minScore}–${c.maxScore} · bước ${c.step} · trọng số ${c.weight}${c.required ? " · bắt buộc" : ""}`}
-            >
-              {c.description && <p>{c.description}</p>}
-              <input
-                inputMode="decimal"
-                disabled={blocked}
-                value={scores[c.id] ?? ""}
-                onChange={(e) =>
-                  setScores({ ...scores, [c.id]: e.target.value })
-                }
-              />
-            </Field>
-          ))}
-          <p>
-            Điểm phiếu tạm tính:{" "}
+          <h3>Điểm theo tiêu chí</h3>
+          <div className="dfn-criteria">
+            {view.policy?.rubric.criteria.map((c) => (
+              <div key={c.id} className="dfn-criterion">
+                <Field
+                  label={`${c.name} · ${c.minScore}–${c.maxScore} · bước ${c.step} · trọng số ${c.weight}${c.required ? " · bắt buộc" : ""}`}
+                >
+                  {c.description && <p>{c.description}</p>}
+                  <input
+                    inputMode="decimal"
+                    disabled={blocked}
+                    value={scores[c.id] ?? ""}
+                    onChange={(e) =>
+                      setScores({ ...scores, [c.id]: e.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+            ))}
+          </div>
+          <div className="dfn-total">
+            <span>Điểm phiếu tạm tính:</span>{" "}
             <output>{preview ?? "Chưa có tổng hợp lệ"}</output>
-          </p>
+          </div>
           <p>Tổng chính thức do backend kiểm và tính khi lưu.</p>
           <Field
             label={`Nhận xét${view.policy?.commentRequired ? " (bắt buộc khi chốt)" : ""}`}
@@ -297,26 +337,28 @@ export function CommitteeGradeEditor({
               onChange={(e) => setComment(e.target.value)}
             />
           </Field>
-          {view.policy?.draftAllowed && (
-            <Button
-              type="button"
-              disabled={blocked || !view.permissions.save}
-              onClick={() => send("save")}
-            >
-              Lưu nháp của tôi
-            </Button>
-          )}
-          <Button
-            type="submit"
-            disabled={
-              blocked ||
-              !view.permissions.finalize ||
-              !!view.finalizeBlockers.length
-            }
-          >
-            Chốt phiếu của tôi
-          </Button>
           {pending && <Notice>Đang lưu phiếu…</Notice>}
+          <Actions>
+            {view.policy?.draftAllowed && (
+              <Button
+                type="button"
+                disabled={blocked || !view.permissions.save}
+                onClick={() => send("save")}
+              >
+                Lưu nháp của tôi
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={
+                blocked ||
+                !view.permissions.finalize ||
+                !!view.finalizeBlockers.length
+              }
+            >
+              Chốt phiếu của tôi
+            </Button>
+          </Actions>
         </form>
       ) : (
         <div>
@@ -340,7 +382,8 @@ export function CommitteeGradeEditor({
           <Notice>Chỉ đọc nội dung được cấp quyền.</Notice>
         </div>
       )}
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {view.history.length > 0 && <h3>Lịch sử phiếu</h3>}
       <ul>
         {view.history.map((h, i) => (
           <li key={`${h.revision}:${i}`}>

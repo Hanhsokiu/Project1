@@ -8,12 +8,16 @@ import type {
   CommitteeWorkspace,
 } from "@doan/shared";
 import {
+  Actions,
   Button,
   Card,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 export const committeeLabels: Record<string, string> = {
   UC17_UC18_POLICY_REQUIRED: "Cần chính sách UC17–UC18 đã được duyệt",
   EMPTY_COMMITTEE_NOT_ALLOWED:
@@ -60,51 +64,63 @@ export const committeeLabels: Record<string, string> = {
 };
 export const committeeReason = (code: string) =>
   committeeLabels[code.split(":")[0]] ?? code;
-export function CommitteeReasons({ values }: { values: string[] }) {
-  return values.length ? (
-    <Notice>{values.map(committeeReason).join("; ")}</Notice>
-  ) : null;
+export function CommitteeReasons({
+  values,
+  title,
+}: {
+  values: string[];
+  title?: string;
+}) {
+  return <Reasons values={values} translate={committeeReason} title={title} />;
 }
 export function CommitteeRows({
   items,
   select,
+  selectedId,
 }: {
   items: CommitteeView[];
   select: (id: string) => void;
+  selectedId?: string;
 }) {
   if (!items.length)
     return <Empty title="Không có hội đồng trong phạm vi/bộ lọc" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Mã / Tên</th>
-            <th>Thành viên</th>
-            <th>Sinh viên</th>
-            <th>Trạng thái</th>
-            <th>Chi tiết</th>
+    <Table label="Danh sách hội đồng bảo vệ">
+      <thead>
+        <tr>
+          <th>Mã / Tên</th>
+          <th>Thành viên</th>
+          <th>Sinh viên</th>
+          <th>Trạng thái</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((c) => (
+          <tr
+            key={c.id}
+            className={selectedId === c.id ? "is-selected" : undefined}
+          >
+            <td data-label="Mã / Tên">
+              <div>
+                <strong>{c.name}</strong>
+                <small>{c.code ?? "Chưa đối soát"}</small>
+              </div>
+            </td>
+            <td data-label="Thành viên">{c.members.length}</td>
+            <td data-label="Sinh viên">{c.students.length}</td>
+            <td data-label="Trạng thái">
+              <StatePill state={c.state}>{committeeLabels[c.state]}</StatePill>
+            </td>
+            <td data-label="Chi tiết">
+              <Button variant="secondary" onClick={() => select(c.id)}>
+                Xem hội đồng
+              </Button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {items.map((c) => (
-            <tr key={c.id}>
-              <td>
-                {c.code ?? "Chưa đối soát"} · {c.name}
-              </td>
-              <td>{c.members.length}</td>
-              <td>{c.students.length}</td>
-              <td>{committeeLabels[c.state]}</td>
-              <td>
-                <Button variant="secondary" onClick={() => select(c.id)}>
-                  Xem hội đồng
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 export function CommitteeEditor({
@@ -129,7 +145,10 @@ export function CommitteeEditor({
         ...(!w.permissions.create ? ["FACULTY_PERMISSION_REQUIRED"] : []),
       ];
   return (
-    <Card title={c ? "Điều chỉnh hội đồng chưa chốt" : "Tạo hội đồng"}>
+    <Card
+      title={c ? "Điều chỉnh hội đồng chưa chốt" : "Tạo hội đồng"}
+      description="Nhập mã, tên, bộ môn rồi thêm 3–5 giảng viên với chức vụ tương ứng. Lưu xong vẫn là bản dự thảo, chưa chốt."
+    >
       <CommitteeReasons values={blocks} />
       <form
         onSubmit={(e) => {
@@ -187,7 +206,7 @@ export function CommitteeEditor({
             </select>
           </Field>
           {members.map((m, i) => (
-            <div key={i} className="flex gap-2">
+            <div key={i} className="dfn-member">
               <label>
                 Giảng viên
                 <select
@@ -251,19 +270,21 @@ export function CommitteeEditor({
               </Button>
             </div>
           ))}
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={members.length >= 5}
-            onClick={() =>
-              setMembers((prev) => [
-                ...prev,
-                { lecturerId: "", role: "MEMBER" },
-              ])
-            }
-          >
-            Thêm thành viên
-          </Button>
+          <Actions>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={members.length >= 5}
+              onClick={() =>
+                setMembers((prev) => [
+                  ...prev,
+                  { lecturerId: "", role: "MEMBER" },
+                ])
+              }
+            >
+              Thêm thành viên
+            </Button>
+          </Actions>
           <p>
             Chính thức: 3–5 giảng viên. Cơ cấu chức vụ, tiêu chuẩn và giới hạn
             tải lấy từ chính sách đã duyệt.
@@ -271,10 +292,14 @@ export function CommitteeEditor({
           <Field label="Lý do tạo/điều chỉnh">
             <textarea name="reason" required maxLength={4000} />
           </Field>
-          <Button type="submit">{pending ? "Đang lưu…" : "Lưu dự thảo"}</Button>
+          <Actions>
+            <Button type="submit">
+              {pending ? "Đang lưu…" : "Lưu dự thảo"}
+            </Button>
+          </Actions>
         </fieldset>
       </form>
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
     </Card>
   );
 }
@@ -291,11 +316,15 @@ export function CommitteeDetail({
 }) {
   return (
     <Card title={`${c.code ?? "Legacy"} — ${c.name}`}>
+      <div className="dfn-pills">
+        <StatePill state={c.state}>{committeeLabels[c.state]}</StatePill>
+      </div>
       <p>
         {committeeLabels[c.state]} · Phiên bản {c.revision} · {c.members.length}{" "}
         giảng viên / {c.students.length} sinh viên.
       </p>
       <CommitteeReasons values={c.issues} />
+      <h3>Thành viên hội đồng</h3>
       <ul>
         {c.members.map((m) => (
           <li key={m.lecturerId}>
@@ -304,13 +333,20 @@ export function CommitteeDetail({
           </li>
         ))}
       </ul>
-      <ul>
+      <h3>Sinh viên trong hội đồng</h3>
+      {!c.students.length && <p>Chưa phân sinh viên.</p>}
+      <ul className="dfn-check-list">
         {c.students.map((s) => (
-          <li key={s.termStudentId}>
-            {s.studentCode} — {s.studentName} · GVHD:{" "}
-            {s.advisorName ?? "Chưa xác minh"}
+          <li key={s.termStudentId} className="dfn-candidate">
+            <div className="dfn-candidate-head">
+              <strong>
+                {s.studentCode} — {s.studentName}
+              </strong>
+              <small>GVHD: {s.advisorName ?? "Chưa xác minh"}</small>
+            </div>
             <CommitteeReasons values={s.blockers} />
             <form
+              className="dfn-inline-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 unassign(
@@ -338,8 +374,10 @@ export function CommitteeDetail({
           </li>
         ))}
       </ul>
-      {!c.students.length && <p>Chưa phân sinh viên.</p>}
-      <CommitteeReasons values={c.blockers.finalize} />
+      <CommitteeReasons
+        values={c.blockers.finalize}
+        title="Chưa thể chốt hội đồng"
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -349,18 +387,21 @@ export function CommitteeDetail({
         <Field label="Lý do chốt hội đồng">
           <textarea name="reason" required maxLength={4000} />
         </Field>
-        <Button
-          type="submit"
-          disabled={pending || !!c.blockers.finalize.length}
-        >
-          Chốt hội đồng
-        </Button>
+        <Actions>
+          <Button
+            type="submit"
+            disabled={pending || !!c.blockers.finalize.length}
+          >
+            Chốt hội đồng
+          </Button>
+        </Actions>
       </form>
       {c.downstream && (
-        <Notice>
+        <Notice tone="success">
           Hội đồng đã chốt, nguồn còn hiệu lực tại lần kiểm tra này.
         </Notice>
       )}
+      <h3>Lịch sử hội đồng</h3>
       <ul aria-label="Lịch sử hội đồng">
         {c.history.map((h) => (
           <li key={h.id}>
@@ -384,10 +425,11 @@ export function AllocationPreview({
 }) {
   return (
     <Card title={`Đề xuất: ${committeeLabels[p.status]}`}>
-      <p>
+      <Notice>
         Đề xuất chưa được lưu thành phân công. Kiểm tra lại trước khi áp dụng.
-      </p>
+      </Notice>
       <CommitteeReasons values={p.reasons} />
+      <h3>Sinh viên được xếp vào hội đồng</h3>
       <ul>
         {p.placements.map((a) => (
           <li key={a.termStudentId}>
@@ -399,6 +441,7 @@ export function AllocationPreview({
           </li>
         ))}
       </ul>
+      <h3>Số sinh viên mỗi hội đồng</h3>
       <ul>
         {p.loads.map((l) => (
           <li key={l.committeeId}>
@@ -417,19 +460,21 @@ export function AllocationPreview({
         <Field label="Lý do áp dụng đề xuất">
           <textarea name="reason" required maxLength={4000} />
         </Field>
-        <Button
-          type="submit"
-          disabled={
-            pending ||
-            p.status !== "FEASIBLE" ||
-            !p.placements.length ||
-            !!w.blockers.length ||
-            !w.permissions.assign ||
-            p.rosterHash !== w.rosterHash
-          }
-        >
-          Áp dụng phân công dự thảo
-        </Button>
+        <Actions>
+          <Button
+            type="submit"
+            disabled={
+              pending ||
+              p.status !== "FEASIBLE" ||
+              !p.placements.length ||
+              !!w.blockers.length ||
+              !w.permissions.assign ||
+              p.rosterHash !== w.rosterHash
+            }
+          >
+            Áp dụng phân công dự thảo
+          </Button>
+        </Actions>
       </form>
     </Card>
   );

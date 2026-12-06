@@ -9,13 +9,19 @@ import type {
   ScheduleView,
   ScheduleWorkspace,
 } from "@doan/shared";
+import { FieldRow } from "../../review-groups/guidance-ui";
 import {
+  Actions,
   Button,
   Card,
+  CheckOption,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import { scheduleApi } from "./api";
 export const scheduleLabels: Record<string, string> = {
@@ -75,10 +81,14 @@ export const scheduleLabels: Record<string, string> = {
 };
 export const scheduleReason = (v: string) =>
   scheduleLabels[v.split(":")[0]] ?? v;
-export function ScheduleReasons({ values }: { values: string[] }) {
-  return values.length ? (
-    <Notice>{[...new Set(values)].map(scheduleReason).join("; ")}</Notice>
-  ) : null;
+export function ScheduleReasons({
+  values,
+  title,
+}: {
+  values: string[];
+  title?: string;
+}) {
+  return <Reasons values={values} translate={scheduleReason} title={title} />;
 }
 export const vietnamTime = (iso: string) =>
   new Intl.DateTimeFormat("vi-VN", {
@@ -91,7 +101,7 @@ export function ScheduleSlots({ slots }: { slots: ScheduleSlot[] }) {
   return !slots.length ? (
     <Empty title="Chưa có các lượt bảo vệ được xác minh" />
   ) : (
-    <table className="w-full text-sm">
+    <Table label="Các lượt bảo vệ trong phiên">
       <thead>
         <tr>
           <th>Thứ tự</th>
@@ -103,66 +113,73 @@ export function ScheduleSlots({ slots }: { slots: ScheduleSlot[] }) {
       <tbody>
         {slots.map((s) => (
           <tr key={s.termStudentId}>
-            <td>{s.order}</td>
-            <td>
+            <td data-label="Thứ tự">{s.order}</td>
+            <td data-label="Sinh viên">
               {s.studentCode} · {s.studentName}
             </td>
-            <td>{vietnamTime(s.startAt)}</td>
-            <td>{vietnamTime(s.endAt)}</td>
+            <td data-label="Giờ bắt đầu">{vietnamTime(s.startAt)}</td>
+            <td data-label="Giờ kết thúc">{vietnamTime(s.endAt)}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </Table>
   );
 }
 export function ScheduleRows({
   items,
   select,
+  selectedId,
 }: {
   items: ScheduleView[];
   select: (id: string) => void;
+  selectedId?: string;
 }) {
   return !items.length ? (
     <Empty title="Không có lịch trong phạm vi/bộ lọc" />
   ) : (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Ngày / Buổi</th>
-            <th>Hội đồng</th>
-            <th>Phòng</th>
-            <th>Giờ</th>
-            <th>Trạng thái</th>
-            <th>Chi tiết</th>
+    <Table label="Danh sách lịch bảo vệ">
+      <thead>
+        <tr>
+          <th>Ngày / Buổi</th>
+          <th>Hội đồng</th>
+          <th>Phòng</th>
+          <th>Giờ</th>
+          <th>Trạng thái</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((s) => (
+          <tr
+            key={s.id}
+            className={selectedId === s.id ? "is-selected" : undefined}
+          >
+            <td data-label="Ngày / Buổi">
+              {s.date} · {scheduleLabels[s.period] ?? s.period}
+            </td>
+            <td data-label="Hội đồng">{s.committeeCode}</td>
+            <td data-label="Phòng">{s.roomName}</td>
+            <td data-label="Giờ">
+              {vietnamTime(s.startAt)} –{" "}
+              {s.endAt ? vietnamTime(s.endAt) : "Chưa đối soát"}
+            </td>
+            <td data-label="Trạng thái">
+              <div className="dfn-pills">
+                <StatePill state={s.state}>{scheduleLabels[s.state]}</StatePill>
+                <StatePill state={s.publishedAt ? "PUBLISHED" : "PENDING"}>
+                  {s.publishedAt ? "Đã công bố" : "Chưa công bố"}
+                </StatePill>
+              </div>
+            </td>
+            <td data-label="Chi tiết">
+              <Button variant="secondary" onClick={() => select(s.id)}>
+                Xem lịch
+              </Button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {items.map((s) => (
-            <tr key={s.id}>
-              <td>
-                {s.date} · {scheduleLabels[s.period] ?? s.period}
-              </td>
-              <td>{s.committeeCode}</td>
-              <td>{s.roomName}</td>
-              <td>
-                {vietnamTime(s.startAt)} –{" "}
-                {s.endAt ? vietnamTime(s.endAt) : "Chưa đối soát"}
-              </td>
-              <td>
-                {scheduleLabels[s.state]} ·{" "}
-                {s.publishedAt ? "Đã công bố" : "Chưa công bố"}
-              </td>
-              <td>
-                <Button variant="secondary" onClick={() => select(s.id)}>
-                  Xem lịch
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 export function ScheduleEditor({
@@ -234,10 +251,15 @@ export function ScheduleEditor({
   const result =
     preview.data?.identity === identity ? preview.data.result : undefined;
   return (
-    <Card title={c ? "Điều chỉnh dự thảo" : "Tạo lịch dự thảo"}>
+    <Card
+      title={c ? "Điều chỉnh dự thảo" : "Tạo lịch dự thảo"}
+      description="Chọn hội đồng, phòng, ngày giờ và sinh viên; bấm xem trước để hệ thống kiểm tra trùng lịch rồi mới lưu."
+    >
       <ScheduleReasons values={blocks} />
-      {error && <Notice>{error}</Notice>}
-      {preview.error && <Notice>{eligibilityError(preview.error)}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {preview.error && (
+        <Notice tone="danger">{eligibilityError(preview.error)}</Notice>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -257,107 +279,112 @@ export function ScheduleEditor({
         }}
       >
         <fieldset disabled={pending || !!blocks.length}>
-          <Field label="Hội đồng đã chốt">
-            <select
-              value={committeeId}
-              onChange={(e) => {
-                setCommittee(e.target.value);
-                setChosen([]);
-              }}
-            >
-              {!w.sources.length && (
-                <option value="">Chưa có hội đồng đủ nguồn</option>
-              )}
-              {w.sources.map((s) => (
-                <option key={s.committeeId} value={s.committeeId}>
-                  {s.code}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Phòng bảo vệ">
-            <select value={roomId} onChange={(e) => setRoom(e.target.value)}>
-              {!w.rooms.length && (
-                <option value="">Chưa có phòng được duyệt</option>
-              )}
-              {w.rooms
-                .filter(
-                  (r) =>
-                    !source || r.departmentIds.includes(source.departmentId),
-                )
-                .map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.code} · {r.name}
+          <FieldRow>
+            <Field label="Hội đồng đã chốt">
+              <select
+                value={committeeId}
+                onChange={(e) => {
+                  setCommittee(e.target.value);
+                  setChosen([]);
+                }}
+              >
+                {!w.sources.length && (
+                  <option value="">Chưa có hội đồng đủ nguồn</option>
+                )}
+                {w.sources.map((s) => (
+                  <option key={s.committeeId} value={s.committeeId}>
+                    {s.code}
                   </option>
                 ))}
-            </select>
-          </Field>
-          <Field label="Ngày bảo vệ được phép">
-            <select value={date} onChange={(e) => setDate(e.target.value)}>
-              {w.policy?.allowedDates.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Buổi">
-            <select
-              value={period}
-              onChange={(e) => {
-                const p = e.target.value as "MORNING" | "AFTERNOON";
-                setPeriod(p);
-                setStart(w.policy?.periods[p].start ?? "");
-              }}
-            >
-              <option value="MORNING">Sáng</option>
-              <option value="AFTERNOON">Chiều</option>
-            </select>
-          </Field>
-          <Field label="Giờ bắt đầu (giờ Việt Nam)">
-            <input
-              type="time"
-              required
-              value={startTime}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </Field>
+              </select>
+            </Field>
+            <Field label="Phòng bảo vệ">
+              <select value={roomId} onChange={(e) => setRoom(e.target.value)}>
+                {!w.rooms.length && (
+                  <option value="">Chưa có phòng được duyệt</option>
+                )}
+                {w.rooms
+                  .filter(
+                    (r) =>
+                      !source || r.departmentIds.includes(source.departmentId),
+                  )
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.code} · {r.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <Field label="Ngày bảo vệ được phép">
+              <select value={date} onChange={(e) => setDate(e.target.value)}>
+                {w.policy?.allowedDates.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Buổi">
+              <select
+                value={period}
+                onChange={(e) => {
+                  const p = e.target.value as "MORNING" | "AFTERNOON";
+                  setPeriod(p);
+                  setStart(w.policy?.periods[p].start ?? "");
+                }}
+              >
+                <option value="MORNING">Sáng</option>
+                <option value="AFTERNOON">Chiều</option>
+              </select>
+            </Field>
+            <Field label="Giờ bắt đầu (giờ Việt Nam)">
+              <input
+                type="time"
+                required
+                value={startTime}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </Field>
+          </FieldRow>
           <p>Thứ tự tự động: Tên → Họ đệm → Họ → mã sinh viên.</p>
           <ScheduleReasons values={source?.issues ?? []} />
-          {source?.students.map((s) => (
-            <label className="block" key={s.termStudentId}>
-              <input
-                type="checkbox"
+          <div className="dfn-check-list">
+            {source?.students.map((s) => (
+              <CheckOption
+                key={s.termStudentId}
                 checked={chosen.includes(s.termStudentId)}
-                onChange={(e) =>
+                onChange={(checked) =>
                   setChosen(
-                    e.target.checked
+                    checked
                       ? [...chosen, s.termStudentId]
                       : chosen.filter((id) => id !== s.termStudentId),
                   )
                 }
-              />
-              {s.studentCode} · {s.studentName}
-            </label>
-          ))}
+              >
+                <strong>
+                  {s.studentCode} · {s.studentName}
+                </strong>
+              </CheckOption>
+            ))}
+          </div>
           {w.policy?.manualOrderAllowed && (
             <>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={manual}
-                  onChange={(e) => setManual(e.target.checked)}
-                />
-                Ngoại lệ điều chỉnh thứ tự — cần lý do khi lưu
-              </label>
+              <CheckOption checked={manual} onChange={setManual}>
+                <strong>Ngoại lệ điều chỉnh thứ tự — cần lý do khi lưu</strong>
+              </CheckOption>
               {manual && (
-                <ol>
+                <ol className="dfn-check-list">
                   {chosen.map((id, i) => (
-                    <li key={id}>
-                      {
-                        source?.students.find((s) => s.termStudentId === id)
-                          ?.studentName
-                      }
+                    <li key={id} className="dfn-inline-form">
+                      <span>
+                        {i + 1}.{" "}
+                        {
+                          source?.students.find((s) => s.termStudentId === id)
+                            ?.studentName
+                        }
+                      </span>
                       <Button
                         type="button"
                         variant="secondary"
@@ -387,20 +414,22 @@ export function ScheduleEditor({
             />
           </Field>
         </fieldset>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={
-            pending ||
-            preview.isPending ||
-            !w.policy ||
-            !source ||
-            !chosen.length
-          }
-          onClick={() => preview.mutate()}
-        >
-          Xem trước giờ và thứ tự
-        </Button>
+        <Actions>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={
+              pending ||
+              preview.isPending ||
+              !w.policy ||
+              !source ||
+              !chosen.length
+            }
+            onClick={() => preview.mutate()}
+          >
+            Xem trước giờ và thứ tự
+          </Button>
+        </Actions>
         {preview.isPending && <Notice>Đang kiểm tra lịch…</Notice>}
         {result && (
           <>
@@ -408,19 +437,21 @@ export function ScheduleEditor({
             <ScheduleReasons values={result.issues} />
           </>
         )}
-        <Button
-          type="submit"
-          disabled={
-            pending ||
-            !!blocks.length ||
-            !result ||
-            !!result.issues.length ||
-            !reason.trim()
-          }
-          loading={pending}
-        >
-          Lưu lịch dự thảo
-        </Button>
+        <Actions>
+          <Button
+            type="submit"
+            disabled={
+              pending ||
+              !!blocks.length ||
+              !result ||
+              !!result.issues.length ||
+              !reason.trim()
+            }
+            loading={pending}
+          >
+            Lưu lịch dự thảo
+          </Button>
+        </Actions>
       </form>
     </Card>
   );
@@ -452,6 +483,12 @@ export function ScheduleDetail({
     <Card
       title={`${c.committeeCode} · ${c.date} · ${scheduleLabels[c.period] ?? c.period}`}
     >
+      <div className="dfn-pills">
+        <StatePill state={c.state}>{scheduleLabels[c.state]}</StatePill>
+        <StatePill state={c.publishedAt ? "PUBLISHED" : "PENDING"}>
+          {c.publishedAt ? "Đã công bố" : "Chưa công bố"}
+        </StatePill>
+      </div>
       <p>
         {c.roomName} · Giờ Việt Nam · {scheduleLabels[c.state]}
       </p>
@@ -473,7 +510,7 @@ export function ScheduleDetail({
             />
           </Field>
           {(["finalize", "publish", "cancel"] as const).map((a) => (
-            <div key={a}>
+            <div key={a} className="dfn-action-item">
               <ScheduleReasons
                 values={a === "cancel" ? c.blockers.update : c.blockers[a]}
               />
@@ -523,9 +560,9 @@ export function ScheduleProposalPreview({
   return (
     <Card title={`Đề xuất lịch: ${scheduleLabels[p.status]}`}>
       <ScheduleReasons values={p.reasons} />
-      <p>Chưa lưu. Khoa xem trước và áp dụng riêng.</p>
+      <Notice>Chưa lưu. Khoa xem trước và áp dụng riêng.</Notice>
       {p.previews.map((s, i) => (
-        <div key={i}>
+        <div key={i} className="dfn-candidate">
           <p>
             {w.sources.find((c) => c.committeeId === s.committeeId)?.code} ·{" "}
             {w.rooms.find((r) => r.id === s.roomId)?.name} · {s.date} ·{" "}
@@ -542,20 +579,22 @@ export function ScheduleProposalPreview({
           onChange={(e) => setReason(e.target.value)}
         />
       </Field>
-      <Button
-        disabled={
-          pending ||
-          p.status !== "FEASIBLE" ||
-          !p.sessions.length ||
-          !!w.blockers.length ||
-          !w.permissions.create ||
-          !reason.trim() ||
-          p.rosterHash !== w.rosterHash
-        }
-        onClick={() => apply(reason)}
-      >
-        Áp dụng thành lịch dự thảo
-      </Button>
+      <Actions>
+        <Button
+          disabled={
+            pending ||
+            p.status !== "FEASIBLE" ||
+            !p.sessions.length ||
+            !!w.blockers.length ||
+            !w.permissions.create ||
+            !reason.trim() ||
+            p.rosterHash !== w.rosterHash
+          }
+          onClick={() => apply(reason)}
+        >
+          Áp dụng thành lịch dự thảo
+        </Button>
+      </Actions>
     </Card>
   );
 }

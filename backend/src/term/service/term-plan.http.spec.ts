@@ -22,7 +22,7 @@ describe("plan API validates JWT, permission and reason before calling the servi
     const jwt = new JwtService({ secret:"synthetic-plan-http-secret-only" });
     const users = {
       findById:async (id:string) => ({ id, username:id, status:"ACTIVE", mustChangePassword:false,
-        userRoles:[{ role:{ name:id === "lecturer" ? "LECTURER":"FACULTY", rolePermissions:[] } }] }),
+        userRoles:[{ role:{ name:id === "lecturer" ? "LECTURER":"FACULTY", rolePermissions:id === "planner" ? [{ permission:{ resource:"term", action:"plan" } }] : [] } }] }),
       session:async (id:string) => ({ id, userId:id, revokedAt:null, expiresAt:new Date(Date.now()+60000) }),
       permissions:async (id:string) => id === "planner" ? ["term:plan"] : [],
     } as unknown as UserAccountRepository;

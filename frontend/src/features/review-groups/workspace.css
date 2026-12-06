@@ -4044,3 +4044,377 @@
     justify-content: center;
   }
 }
+
+/* ═════════ Nhóm "Bảo vệ & chấm điểm" (khối dùng chung: defense/defense-ui.tsx) ═════════ */
+
+.workflow-content .dfn-page {
+  gap: 18px;
+}
+.workflow-content .dfn-anchor {
+  scroll-margin-top: 88px;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Hướng dẫn nhanh cho người mới */
+.workflow-content .dfn-guide {
+  border: 1px solid #cddffb;
+  border-radius: 14px;
+  background: #f4f8ff;
+}
+.workflow-content .dfn-guide > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+  cursor: pointer;
+  list-style: none;
+}
+.workflow-content .dfn-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.workflow-content .dfn-guide > summary svg {
+  flex: none;
+  color: #2563c9;
+}
+.workflow-content .dfn-guide-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 16px 14px 40px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-guide-body ol,
+.workflow-content .dfn-guide-body ul {
+  margin: 0;
+  padding-left: 22px;
+}
+.workflow-content .dfn-guide-body ol {
+  list-style: decimal;
+}
+.workflow-content .dfn-guide-body ul {
+  list-style: disc;
+}
+.workflow-content .dfn-guide-body li + li {
+  margin-top: 4px;
+}
+.workflow-content .dfn-guide-body p {
+  margin: 0;
+}
+
+/* Chữ trong thẻ nội dung */
+.workflow-content .dfn-card .wd-card-body {
+  gap: 14px;
+}
+.workflow-content .dfn-card .wd-card-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .dfn-card .wd-card-body p strong,
+.workflow-content .dfn-card .wd-card-body li strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body .dfn-lead {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body h3 {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #edf1f8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #3d5073;
+}
+.workflow-content .dfn-card .wd-card-body ul:not([class]),
+.workflow-content .dfn-card .wd-card-body ol:not([class]) {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-card .wd-card-body ul:not([class]) ul,
+.workflow-content .dfn-card .wd-card-body li > form {
+  margin-top: 8px;
+}
+.workflow-content .dfn-card .wd-card-body ul[aria-label] {
+  list-style: none;
+  padding-left: 0;
+}
+.workflow-content .dfn-card .wd-card-body ul[aria-label] > li {
+  padding: 10px 14px;
+  border-left: 3px solid #cddffb;
+  border-radius: 0 10px 10px 0;
+  background: #f8faff;
+}
+.workflow-content .dfn-card .wd-card-body form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.workflow-content .dfn-card .wd-card-body form.dfn-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.workflow-content .dfn-card .wd-card-body fieldset > .btn,
+.workflow-content .dfn-card .wd-card-body fieldset > button {
+  justify-self: start;
+}
+.workflow-content .dfn-card .wd-card-body fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-content .dfn-card .wd-card-body legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body textarea {
+  min-height: 100px;
+}
+.workflow-content .dfn-card .wd-card-body details {
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fafcff;
+}
+.workflow-content .dfn-card .wd-card-body details > summary {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+  cursor: pointer;
+}
+.workflow-content .dfn-card .wd-card-body details > p {
+  margin-top: 8px;
+}
+.workflow-content .dfn-card .wd-card-body output {
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body ol > li > .btn {
+  margin-left: 10px;
+}
+
+/* Hàng nút thao tác */
+.workflow-content .dfn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.utc-shell .workflow-content .dfn-actions > .btn {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+/* Khối một thao tác: nút + lý do chưa bấm được ngay dưới nút */
+.workflow-content .dfn-action-item {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-action-item > .btn {
+  justify-self: start;
+}
+
+/* Ô tích chọn dạng thẻ */
+.workflow-content .dfn-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.workflow-content .dfn-check:hover:not(.is-disabled) {
+  border-color: #8fb0ea;
+}
+.workflow-content .dfn-check:has(input:checked) {
+  border-color: #8fb0ea;
+  background: #f3f7ff;
+}
+.workflow-content .dfn-check.is-disabled {
+  cursor: not-allowed;
+  background: #f7f8fb;
+}
+.workflow-content .dfn-check > input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.workflow-content .dfn-check-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .dfn-check-body strong {
+  font-size: 14.5px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-check-body small {
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-check-list {
+  display: grid;
+  gap: 10px;
+}
+
+/* Hàng chọn giảng viên / chức vụ trong biểu mẫu hội đồng */
+.workflow-content .dfn-member {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-member label {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-member select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Cặp "ô nhập + nút" trên cùng một hàng (lý do gỡ / phân sinh viên) */
+.workflow-content .dfn-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.workflow-content .dfn-inline-form > input,
+.workflow-content .dfn-inline-form > label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* Thẻ ứng viên (sinh viên chờ phân hội đồng) */
+.workflow-content .dfn-candidate {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.workflow-content .dfn-candidate-head {
+  display: grid;
+  gap: 4px;
+}
+
+/* Số liệu và tiêu chí chấm điểm */
+.workflow-content .dfn-criteria {
+  display: grid;
+  gap: 14px;
+}
+.workflow-content .dfn-criterion {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-criterion .wd-field-label {
+  font-size: 14px;
+}
+.workflow-content .dfn-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #b9e6c4;
+  border-radius: 14px;
+  background: #f1fbf4;
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-total strong,
+.workflow-content .dfn-total output {
+  font-size: 22px;
+  font-weight: 700;
+  color: #17652d;
+}
+
+/* Cột chọn / hành động trong bảng */
+.workflow-content .wg-table td.dfn-cell-check {
+  width: 56px;
+}
+.workflow-content .wg-table td p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-table tr.is-selected td {
+  background: #f3f7ff;
+}
+
+@media (max-width: 760px) {
+  .workflow-content .dfn-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .dfn-guide-body {
+    padding-left: 16px;
+  }
+  .utc-shell .workflow-content .dfn-action-item > .btn,
+  .utc-shell .workflow-content .dfn-actions > .btn {
+    width: 100%;
+  }
+  .workflow-content .dfn-inline-form > .btn {
+    width: 100%;
+  }
+}
+.workflow-content .dfn-card .wd-facts {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.workflow-content .dfn-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

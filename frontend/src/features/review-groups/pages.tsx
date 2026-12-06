@@ -41,6 +41,8 @@ import {
   preferredWorkflowTerm,
   useWorkflowTerms,
 } from '../../shared/hooks/use-workflow-terms';
+import { useDebouncedValue } from '../../shared/hooks/use-debounced-value';
+import { keepPreviousInScope } from '../../shared/data/keep-previous';
 
 const errorText = (error: unknown) =>
   error
@@ -144,10 +146,12 @@ export function ReviewGroupListPage() {
     queryFn: () => api.options(termId),
     enabled: !!termId,
   });
+  const querySearch = useDebouncedValue(search);
   const list = useQuery({
-    queryKey: ['review-groups', termId, page, search, departmentId],
-    queryFn: () => api.list(termId, page, search, departmentId),
+    queryKey: ['review-groups', termId, page, querySearch, departmentId],
+    queryFn: () => api.list(termId, page, querySearch, departmentId),
     enabled: !!termId,
+    placeholderData: keepPreviousInScope('review-groups', termId),
   });
   const filtersActive = !!(search || departmentId);
   const clearFilters = () => {
@@ -405,9 +409,10 @@ export function ReviewGroupEditorPage() {
   });
   const termId = group.data?.termId ?? params.get('termId') ?? '';
   useRecordTerm(group.data?.termId);
+  const optionSearch = useDebouncedValue(search);
   const options = useQuery({
-    queryKey: ['review-group-options', termId, page, search],
-    queryFn: () => api.options(termId, page, search),
+    queryKey: ['review-group-options', termId, page, optionSearch],
+    queryFn: () => api.options(termId, page, optionSearch),
     enabled: !!termId,
     placeholderData: keepPreviousData,
   });

@@ -122,6 +122,21 @@ export class GuidanceSession extends DossierSession {
   taskCount(where: Prisma.TaskWhereInput) {
     return this.guidanceDb.task.count({ where });
   }
+  /** Số task AD_HOC chưa hủy theo (kế hoạch, kỳ), một truy vấn cho nhiều kế hoạch. */
+  adHocTaskPeriods(guidancePlanIds: string[]) {
+    return this.guidanceDb.task.findMany({
+      where: {
+        guidancePlanId: { in: guidancePlanIds },
+        pr2bTaskWorkflowTaskId: {
+          is: { kind: "AD_HOC", state: { not: "CANCELLED" } },
+        },
+      },
+      select: {
+        guidancePlanId: true,
+        pr2bTaskWorkflowTaskId: { select: { periodId: true } },
+      },
+    });
+  }
   legacyTasks(guidancePlanId: string) {
     return this.guidanceDb.task.findMany({
       where: { guidancePlanId },

@@ -8,7 +8,9 @@ import { installAutoRefresh } from "../shared/data/auto-refresh";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 15000,
+      // Quay lại trang vừa xem trong 1 phút thì hiện ngay dữ liệu đã có, không tải lại.
+      // Mọi thao tác ghi (lưu, chốt, xóa…) vẫn làm mới dữ liệu ngay lập tức, kể cả ở tab khác.
+      staleTime: 60000,
       retry: 1,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,

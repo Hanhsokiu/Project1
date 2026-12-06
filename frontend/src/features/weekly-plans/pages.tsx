@@ -62,6 +62,8 @@ import {
   Timeline,
 } from "../review-groups/workflow-detail";
 import { WorkflowEmpty } from "../review-groups/workflow-ui";
+import { useDebouncedValue } from "../../shared/hooks/use-debounced-value";
+import { keepPreviousInScope } from "../../shared/data/keep-previous";
 
 const statusLabels = {
   NOT_SUBMITTED: "Chưa nộp",
@@ -573,19 +575,22 @@ export function WeeklyPlansPage() {
     queryFn: () => api.plans(term),
     enabled: !!term,
   });
+  const queryStudentSearch = useDebouncedValue(studentSearch),
+    queryAdvisorSearch = useDebouncedValue(advisorSearch);
   const query: WeeklyQuery = {
     page,
     limit: 20,
     periodId: periodId || undefined,
     status: (status || undefined) as WeeklyQuery["status"],
-    studentSearch: studentSearch || undefined,
-    advisorSearch: advisorSearch || undefined,
+    studentSearch: queryStudentSearch || undefined,
+    advisorSearch: queryAdvisorSearch || undefined,
     isLate: late ? "true" : undefined,
   };
   const summary = useQuery({
     queryKey: ["weekly-summary", term, query],
     queryFn: () => api.summary(term, query),
     enabled: !!term,
+    placeholderData: keepPreviousInScope("weekly-summary", term),
   });
   const history = useQuery({
     queryKey: ["weekly-history", term, historyId],

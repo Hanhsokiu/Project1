@@ -2,12 +2,16 @@ import { useState } from "react";
 import { ReviewerGradeCommandSchema } from "@doan/shared";
 import type { ReviewerGradeCommand, ReviewerGradeView } from "@doan/shared";
 import {
+  Actions,
   Button,
   Card,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 export const gradeLabels: Record<string, string> = {
   SCORE_PRECISION_UNSUPPORTED:
     "Policy yêu cầu độ chính xác vượt Decimal(4,1); cần review schema, không tự làm tròn",
@@ -40,51 +44,65 @@ export const gradeLabels: Record<string, string> = {
 export function ReviewerGradeRows({
   items,
   select,
+  selectedKey,
 }: {
   items: ReviewerGradeView[];
   select: (v: ReviewerGradeView) => void;
+  selectedKey?: string;
 }) {
   if (!items.length)
     return <Empty title="Không có hồ sơ phản biện trong phạm vi/bộ lọc" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Sinh viên / Đề tài</th>
-            <th>GVHD / Hội đồng</th>
-            <th>Lịch</th>
-            <th>Phiếu</th>
-            <th>Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((v) => (
-            <tr key={`${v.termStudentId}:${v.reviewerId}`}>
-              <td>
-                {v.studentCode} · {v.studentName}
-                <p>{v.title}</p>
+    <Table label="Danh sách hồ sơ phản biện">
+      <thead>
+        <tr>
+          <th>Sinh viên / Đề tài</th>
+          <th>GVHD / Hội đồng</th>
+          <th>Lịch</th>
+          <th>Phiếu</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((v) => {
+          const key = `${v.termStudentId}:${v.reviewerId}`;
+          return (
+            <tr
+              key={key}
+              className={selectedKey === key ? "is-selected" : undefined}
+            >
+              <td data-label="Sinh viên / Đề tài">
+                <div>
+                  <strong>
+                    {v.studentCode} · {v.studentName}
+                  </strong>
+                  <small>{v.title}</small>
+                </div>
               </td>
-              <td>
-                {v.advisorName ?? "Chưa xác minh GVHD"}
-                <p>{v.committeeId ?? "Chưa xác minh hội đồng"}</p>
+              <td data-label="GVHD / Hội đồng">
+                <div>
+                  <strong>{v.advisorName ?? "Chưa xác minh GVHD"}</strong>
+                  <small>{v.committeeId ?? "Chưa xác minh hội đồng"}</small>
+                </div>
               </td>
-              <td>
+              <td data-label="Lịch">
                 {v.schedule
                   ? `${v.schedule.date} · ${v.schedule.period}`
                   : "Không yêu cầu lịch hoặc chưa có lịch được phép xem"}
               </td>
-              <td>{gradeLabels[v.state]}</td>
-              <td>
+              <td data-label="Phiếu">
+                <StatePill state={v.state}>{gradeLabels[v.state]}</StatePill>
+              </td>
+              <td data-label="Chi tiết">
                 <Button variant="secondary" onClick={() => select(v)}>
                   Xem phiếu phản biện
                 </Button>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 export function ReviewerGradeEditor({
@@ -146,8 +164,19 @@ export function ReviewerGradeEditor({
     setError("");
     submit(action, parsed.data);
   };
+  const canEdit = view.permissions.save || view.permissions.finalize;
   return (
-    <Card title={`${view.studentCode} · ${view.studentName}`}>
+    <Card
+      title={`${view.studentCode} · ${view.studentName}`}
+      description={
+        canEdit
+          ? "Làm lần lượt: tải và đọc PDF, nhập điểm, viết nhận xét, rồi lưu nháp hoặc chốt phiếu."
+          : undefined
+      }
+    >
+      <div className="dfn-pills">
+        <StatePill state={view.state}>{gradeLabels[view.state]}</StatePill>
+      </div>
       <p>{view.title}</p>
       {view.proposalSummary && (
         <details>
@@ -174,38 +203,42 @@ export function ReviewerGradeEditor({
           PDF phiên bản {view.report.sequence} · {view.report.name}
         </p>
       ) : (
-        <Notice>Chưa có PDF cuối hợp lệ để phản biện.</Notice>
+        <Notice tone="warning">Chưa có PDF cuối hợp lệ để phản biện.</Notice>
       )}
-      <Button
-        variant="secondary"
-        disabled={!view.permissions.download || downloading || pending}
-        onClick={async () => {
-          setDownloading(true);
-          setError("");
-          try {
-            await download();
-            setDownloaded(true);
-          } catch (e) {
-            setError(
-              e instanceof Error
-                ? e.message
-                : "Không tải được PDF; tải lại hồ sơ.",
-            );
-          } finally {
-            setDownloading(false);
-          }
-        }}
-      >
-        {downloading ? "Đang tải PDF…" : "Tải PDF cuối qua API private"}
-      </Button>
+      <Actions>
+        <Button
+          variant="secondary"
+          disabled={!view.permissions.download || downloading || pending}
+          onClick={async () => {
+            setDownloading(true);
+            setError("");
+            try {
+              await download();
+              setDownloaded(true);
+            } catch (e) {
+              setError(
+                e instanceof Error
+                  ? e.message
+                  : "Không tải được PDF; tải lại hồ sơ.",
+              );
+            } finally {
+              setDownloading(false);
+            }
+          }}
+        >
+          {downloading ? "Đang tải PDF…" : "Tải PDF cuối qua API private"}
+        </Button>
+      </Actions>
       {downloaded && (
-        <p>Đã tải PDF phiên bản hiện hành trong phiên làm việc này.</p>
-      )}
-      {!!view.blockers.length && (
-        <Notice>
-          {view.blockers.map((x) => gradeLabels[x] ?? x).join("; ")}
+        <Notice tone="success">
+          Đã tải PDF phiên bản hiện hành trong phiên làm việc này.
         </Notice>
       )}
+      <Reasons
+        values={view.blockers}
+        translate={(x) => gradeLabels[x] ?? x}
+        title="Chưa thể chấm phiếu này"
+      />
       <p>
         Policy: {view.policy?.version ?? "Chờ phê duyệt"}. Điểm/nhận xét chưa
         công bố cho sinh viên.
@@ -216,28 +249,32 @@ export function ReviewerGradeEditor({
           không tự làm tròn.
         </p>
       )}
-      {view.permissions.save || view.permissions.finalize ? (
+      {canEdit ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send("finalize");
           }}
         >
-          {view.policy?.rubric?.criteria.map((c) => (
-            <Field
-              key={c.id}
-              label={`${c.name} · trọng số ${c.weight} · tối đa ${c.maxScore} · bước ${c.step}`}
-            >
-              <input
-                inputMode="decimal"
-                value={criteria[c.id] ?? ""}
-                disabled={blocked}
-                onChange={(e) =>
-                  setCriteria({ ...criteria, [c.id]: e.target.value })
-                }
-              />
-            </Field>
-          ))}
+          <h3>Điểm</h3>
+          <div className="dfn-criteria">
+            {view.policy?.rubric?.criteria.map((c) => (
+              <div key={c.id} className="dfn-criterion">
+                <Field
+                  label={`${c.name} · trọng số ${c.weight} · tối đa ${c.maxScore} · bước ${c.step}`}
+                >
+                  <input
+                    inputMode="decimal"
+                    value={criteria[c.id] ?? ""}
+                    disabled={blocked}
+                    onChange={(e) =>
+                      setCriteria({ ...criteria, [c.id]: e.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+            ))}
+          </div>
           <Field
             label={`Điểm tổng (0–10); bước ${view.policy?.scoreStep ?? "chờ phê duyệt"}`}
           >
@@ -248,6 +285,7 @@ export function ReviewerGradeEditor({
               onChange={(e) => setScore(e.target.value)}
             />
           </Field>
+          <h3>Nhận xét</h3>
           {(
             [
               ["comment", "Nhận xét phản biện"],
@@ -270,21 +308,6 @@ export function ReviewerGradeEditor({
               />
             </Field>
           ))}
-          {view.policy?.draftAllowed && (
-            <Button
-              type="button"
-              disabled={blocked || !view.permissions.save || !downloaded}
-              onClick={() => send("save")}
-            >
-              Lưu nháp
-            </Button>
-          )}
-          <Button
-            type="submit"
-            disabled={blocked || !view.permissions.finalize || !downloaded}
-          >
-            Chốt phiếu phản biện
-          </Button>
           {!downloaded && (
             <Notice>
               Tải và đọc PDF hiện hành trước khi lưu/chốt. Mỗi phiếu gắn đúng
@@ -292,6 +315,23 @@ export function ReviewerGradeEditor({
             </Notice>
           )}
           {pending && <Notice>Đang lưu phiếu…</Notice>}
+          <Actions>
+            {view.policy?.draftAllowed && (
+              <Button
+                type="button"
+                disabled={blocked || !view.permissions.save || !downloaded}
+                onClick={() => send("save")}
+              >
+                Lưu nháp
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={blocked || !view.permissions.finalize || !downloaded}
+            >
+              Chốt phiếu phản biện
+            </Button>
+          </Actions>
         </form>
       ) : (
         <div>
@@ -311,7 +351,8 @@ export function ReviewerGradeEditor({
           </Notice>
         </div>
       )}
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {view.history.length > 0 && <h3>Lịch sử phiếu</h3>}
       <ul>
         {view.history.map((h, i) => (
           <li key={`${h.revision}:${i}`}>

@@ -22,6 +22,7 @@ import {
   reviewHash,
 } from "../../topic/proposal-reviews/proposal-review.validator";
 import { groupError } from "../../topic/review-groups/review-group.errors";
+import { mapDefenseReads } from "../../defense/read-transaction";
 import {
   ProgressRepository,
   ProgressSession,
@@ -456,31 +457,48 @@ export class ProgressReviewService {
       students = new Map<string, { id: string; name: string; code: string }>(),
       advisors = new Map<string, { id: string; name: string }>(),
       scope = new Set<string>();
-    for (const { id } of await s.termPlanIds(termId)) {
-      const plan = await s.plan(id),
-        p = plan ? await s.proposal(plan.proposalId) : null;
-      if (!plan || !p) continue;
-      if (faculty) {
-        const dept =
-          p.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
-            ?.departmentId;
-        if (
-          !dept ||
-          (!g!.allDepartments &&
-            !g!.pr2bGrantDepartmentGrantId.some((d) => d.departmentId === dept))
-        )
-          continue;
-      }
-      let official: Awaited<
-        ReturnType<ProposalReviewValidator["advisor"]>
-      > | null = null;
-      try {
-        official = await this.review.advisor(s, p);
-      } catch (e) {
-        if (!(e instanceof HttpException)) throw e;
-      }
-      if (!faculty && official?.assignment.advisorId !== u.lecturer?.id)
-        continue;
+    // Mỗi kế hoạch được nạp độc lập; chạy đồng thời trong giao dịch đọc để các truy vấn giống nhau được gộp.
+    const loaded = await mapDefenseReads(
+      s.progressDb,
+      await s.termPlanIds(termId),
+      async ({ id }) => {
+        const plan = await s.plan(id),
+          p = plan ? await s.proposal(plan.proposalId) : null;
+        if (!plan || !p) return null;
+        if (faculty) {
+          const dept =
+            p.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
+              ?.departmentId;
+          if (
+            !dept ||
+            (!g!.allDepartments &&
+              !g!.pr2bGrantDepartmentGrantId.some(
+                (d) => d.departmentId === dept,
+              ))
+          )
+            return null;
+        }
+        let official: Awaited<
+          ReturnType<ProposalReviewValidator["advisor"]>
+        > | null = null;
+        try {
+          official = await this.review.advisor(s, p);
+        } catch (e) {
+          if (!(e instanceof HttpException)) throw e;
+        }
+        if (!faculty && official?.assignment.advisorId !== u.lecturer?.id)
+          return null;
+        return { plan, p, official };
+      },
+    );
+    // Task của mọi kế hoạch được chọn: một truy vấn duy nhất.
+    const tasksOf = await s.monitorTasksFor(
+      loaded.flatMap((item) => (item ? [item.plan.id] : [])),
+    );
+    for (const item of loaded) {
+      if (!item) continue;
+      const { plan, p, official } = item;
+      const tasks = tasksOf.get(plan.id) ?? [];
       scope.add(p.topic.pr2bTopicWorkflowTopicId?.termStudentId ?? "");
       students.set(p.studentId, {
         id: p.studentId,
@@ -492,7 +510,7 @@ export class ProgressReviewService {
           id: official.assignment.advisorId,
           name: official.assignment.advisor.fullName,
         });
-      for (const t of await s.monitorTasks(plan.id)) {
+      for (const t of tasks) {
         const tw = t.pr2bTaskWorkflowTaskId,
           sw = tw?.refCurrentSubmissionId?.pr2bSubmissionWorkflowSubmissionId,
           r = sw?.refEffectiveReviewId,
@@ -561,156 +579,216 @@ export class ProgressReviewService {
     );
   }
   async inbox(userId: string, termId: string, q: GuidanceMonitorQuery) {
-    return this.repo.transaction(async (s) => {
-      const result = await this.rows(s, userId, termId, false);
-      return page(
-        this.filter(
-          result.rows.filter((r) => r.hasSubmission),
+    return this.repo.transaction(
+      async (s) => {
+        const result = await this.rows(s, userId, termId, false);
+        return page(
+          this.filter(
+            result.rows.filter((r) => r.hasSubmission),
+            q,
+          ),
           q,
-        ),
-        q,
-      );
-    });
+        );
+      },
+      false,
+      true,
+    );
   }
   async dashboard(
     userId: string,
     termId: string,
     q: GuidanceMonitorQuery,
   ): Promise<GuidanceDashboard> {
-    return this.repo.transaction(async (s) => {
-      const asOf = new Date(),
-        result = await this.rows(s, userId, termId, true, asOf),
-        rows = this.filter(result.rows, q),
-        warnings: string[] = [],
-        weekly = {
-          coverageState: "READY" as "READY" | "NOT_CONFIGURED",
-          required: 0,
-          submitted: 0,
-          missing: 0,
-          notDue: 0,
-          overdue: 0,
-          missingPlan: 0,
-          missingTask: 0,
-          warnings,
-        };
-      const pairs = await s.coveragePairs(termId),
-        periods = (await s.periods(termId)).filter((p) => p.type === "WEEK");
-      if (
-        !periods.length ||
-        periods.some((p) => !pairs.some((pair) => pair.periodId === p.id))
-      )
-        warnings.push("REPORTING_SCOPE_NOT_CONFIGURED");
-      // Applicability is the source, even if no plan/task has been materialized.
-      for (const pair of pairs) {
-        if (q.periodId && pair.periodId !== q.periodId) continue;
-        const ts = pair.refTermStudentId;
-        if (ts.termId !== termId || pair.refPeriodId.termId !== termId)
-          continue;
-        const topic = ts.pr2bTopicWorkflowTermStudentId?.refTopicId,
-          p = topic?.proposals.find((p) => p.studentId === ts.studentId),
-          dept =
-            p?.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
-              ?.departmentId;
-        if (!dept && !result.g!.allDepartments) {
+    return this.repo.transaction(
+      async (s) => {
+        const asOf = new Date(),
+          result = await this.rows(s, userId, termId, true, asOf),
+          rows = this.filter(result.rows, q),
+          warnings: string[] = [],
+          weekly = {
+            coverageState: "READY" as "READY" | "NOT_CONFIGURED",
+            required: 0,
+            submitted: 0,
+            missing: 0,
+            notDue: 0,
+            overdue: 0,
+            missingPlan: 0,
+            missingTask: 0,
+            warnings,
+          };
+        const pairs = await s.coveragePairs(termId),
+          periods = (await s.periods(termId)).filter((p) => p.type === "WEEK");
+        if (
+          !periods.length ||
+          periods.some((p) => !pairs.some((pair) => pair.periodId === p.id))
+        )
           warnings.push("REPORTING_SCOPE_NOT_CONFIGURED");
-          continue;
+        // Applicability is the source, even if no plan/task has been materialized.
+        type Pair = (typeof pairs)[number];
+        const proposalOf = (pair: Pair) => {
+          const ts = pair.refTermStudentId;
+          return ts.pr2bTopicWorkflowTermStudentId?.refTopicId?.proposals.find(
+            (p) => p.studentId === ts.studentId,
+          );
+        };
+        const eligible: Array<{
+          pair: Pair;
+          ts: Pair["refTermStudentId"];
+          p: ReturnType<typeof proposalOf>;
+        }> = [];
+        for (const pair of pairs) {
+          if (q.periodId && pair.periodId !== q.periodId) continue;
+          const ts = pair.refTermStudentId;
+          if (ts.termId !== termId || pair.refPeriodId.termId !== termId)
+            continue;
+          const topic = ts.pr2bTopicWorkflowTermStudentId?.refTopicId,
+            p = topic?.proposals.find((p) => p.studentId === ts.studentId),
+            dept =
+              p?.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
+                ?.departmentId;
+          if (!dept && !result.g!.allDepartments) {
+            warnings.push("REPORTING_SCOPE_NOT_CONFIGURED");
+            continue;
+          }
+          if (
+            !result.g!.allDepartments &&
+            (!dept ||
+              !result.g!.pr2bGrantDepartmentGrantId.some(
+                (d) => d.departmentId === dept,
+              ))
+          )
+            continue;
+          if (q.studentId && ts.studentId !== q.studentId) continue;
+          eligible.push({ pair, ts, p });
         }
-        if (
-          !result.g!.allDepartments &&
-          (!dept ||
-            !result.g!.pr2bGrantDepartmentGrantId.some(
-              (d) => d.departmentId === dept,
-            ))
-        )
-          continue;
-        if (q.studentId && ts.studentId !== q.studentId) continue;
-        let advisorId: string | null = null;
-        if (p)
+        // GVHD của mọi đề cương cần xét: nạp đồng thời, rồi lọc theo GVHD.
+        const advisorOf = new Map<string, string | null>();
+        const toLoad = new Map<
+          string,
+          NonNullable<(typeof eligible)[number]["p"]>
+        >();
+        for (const { p } of eligible) if (p) toLoad.set(p.id, p);
+        await mapDefenseReads(s.progressDb, [...toLoad.values()], async (p) => {
+          let id: string | null = null;
           try {
-            advisorId = (await this.review.advisor(s, p)).assignment.advisorId;
+            id = (await this.review.advisor(s, p)).assignment.advisorId;
           } catch (e) {
             if (!(e instanceof HttpException)) throw e;
           }
-        if (q.advisorId && advisorId !== q.advisorId) continue;
-        const o = (await s.obligations(ts.id)).find(
-            (o) => o.periodId === pair.periodId,
+          advisorOf.set(p.id, id);
+        });
+        const accepted = eligible.filter(
+          ({ p }) =>
+            !q.advisorId ||
+            (p ? (advisorOf.get(p.id) ?? null) : null) === q.advisorId,
+        );
+        const obligationsOf = new Map<
+          string,
+          Awaited<ReturnType<ProgressSession["obligations"]>>
+        >();
+        const planOf = new Map<
+          string,
+          Awaited<ReturnType<ProgressSession["planFor"]>>
+        >();
+        await Promise.all([
+          mapDefenseReads(
+            s.progressDb,
+            [...new Set(accepted.map((x) => x.ts.id))],
+            async (id) => {
+              obligationsOf.set(id, await s.obligations(id));
+            },
           ),
-          plan = p ? await s.planFor(p.id) : null,
-          t =
-            plan && o?.refCurrentTaskId?.guidancePlanId === plan.id
-              ? o.refCurrentTaskId
-              : null,
-          tw = t?.pr2bTaskWorkflowTaskId,
-          sw = tw?.refCurrentSubmissionId?.pr2bSubmissionWorkflowSubmissionId;
-        weekly.required++;
-        if (!plan) weekly.missingPlan++;
-        if (!t || tw?.state === "CANCELLED") weekly.missingTask++;
-        let configured = !!o && !!pair.refPeriodId.reportDueAt;
-        if (o)
-          try {
-            this.gv.obligation(o, ts.id, termId);
-          } catch (e) {
-            if (!(e instanceof HttpException)) throw e;
+          mapDefenseReads(
+            s.progressDb,
+            [...new Set(accepted.flatMap((x) => (x.p ? [x.p.id] : [])))],
+            async (id) => {
+              planOf.set(id, await s.planFor(id));
+            },
+          ),
+        ]);
+        for (const { pair, ts, p } of accepted) {
+          const o = obligationsOf
+              .get(ts.id)!
+              .find((o) => o.periodId === pair.periodId),
+            plan = p ? (planOf.get(p.id) ?? null) : null,
+            t =
+              plan && o?.refCurrentTaskId?.guidancePlanId === plan.id
+                ? o.refCurrentTaskId
+                : null,
+            tw = t?.pr2bTaskWorkflowTaskId,
+            sw = tw?.refCurrentSubmissionId?.pr2bSubmissionWorkflowSubmissionId;
+          weekly.required++;
+          if (!plan) weekly.missingPlan++;
+          if (!t || tw?.state === "CANCELLED") weekly.missingTask++;
+          let configured = !!o && !!pair.refPeriodId.reportDueAt;
+          if (o)
+            try {
+              this.gv.obligation(o, ts.id, termId);
+            } catch (e) {
+              if (!(e instanceof HttpException)) throw e;
+              configured = false;
+            }
+          if (
+            (o?.planId && o.planId !== plan?.id) ||
+            (o?.currentTaskId && !t) ||
+            (sw && !sw.contextSnapshot)
+          )
             configured = false;
-          }
-        if (
-          (o?.planId && o.planId !== plan?.id) ||
-          (o?.currentTaskId && !t) ||
-          (sw && !sw.contextSnapshot)
-        )
-          configured = false;
-        if (!configured) warnings.push("REPORTING_SCOPE_NOT_CONFIGURED");
-        const has =
-          !!sw &&
-          ["SUBMITTED", "REVIEWED"].includes(sw.state ?? "") &&
-          tw?.state !== "CANCELLED";
-        if (has) weekly.submitted++;
-        else if (asOf < pair.refPeriodId.startsAt) weekly.notDue++;
-        else weekly.missing++;
-        if (
-          !has &&
-          pair.refPeriodId.reportDueAt &&
-          asOf > pair.refPeriodId.reportDueAt
-        )
-          weekly.overdue++;
-      }
-      weekly.warnings = [...new Set(warnings)];
-      weekly.coverageState = weekly.warnings.length
-        ? "NOT_CONFIGURED"
-        : "READY";
-      return {
-        asOf: asOf.toISOString(),
-        termId,
-        metrics: {
-          totalTasks: rows.length,
-          completed: rows.filter(
-            (r) => r.status === "COMPLETED" && r.decision === "PASS",
-          ).length,
-          notSubmitted: rows.filter(
-            (r) =>
-              !r.legacyUnknown &&
-              r.status !== null &&
-              r.status !== "CANCELLED" &&
-              !r.hasSubmission,
-          ).length,
-          overdue: rows.filter((r) => r.isOverdue).length,
-          needsResubmission: rows.filter(
-            (r) => r.status === "REVISION_REQUESTED",
-          ).length,
-          failed: rows.filter((r) => r.decision === "FAIL").length,
-          revisionRequired: rows.filter(
-            (r) => r.decision === "REVISION_REQUIRED",
-          ).length,
-          pendingReview: rows.filter((r) => r.pendingReview).length,
-          cancelled: rows.filter((r) => r.status === "CANCELLED").length,
-          legacyUnknown: rows.filter((r) => r.legacyUnknown).length,
-        },
-        weekly,
-        tasks: page(rows, q),
-        advisors: result.advisors,
-        students: result.students,
-      };
-    });
+          if (!configured) warnings.push("REPORTING_SCOPE_NOT_CONFIGURED");
+          const has =
+            !!sw &&
+            ["SUBMITTED", "REVIEWED"].includes(sw.state ?? "") &&
+            tw?.state !== "CANCELLED";
+          if (has) weekly.submitted++;
+          else if (asOf < pair.refPeriodId.startsAt) weekly.notDue++;
+          else weekly.missing++;
+          if (
+            !has &&
+            pair.refPeriodId.reportDueAt &&
+            asOf > pair.refPeriodId.reportDueAt
+          )
+            weekly.overdue++;
+        }
+        weekly.warnings = [...new Set(warnings)];
+        weekly.coverageState = weekly.warnings.length
+          ? "NOT_CONFIGURED"
+          : "READY";
+        return {
+          asOf: asOf.toISOString(),
+          termId,
+          metrics: {
+            totalTasks: rows.length,
+            completed: rows.filter(
+              (r) => r.status === "COMPLETED" && r.decision === "PASS",
+            ).length,
+            notSubmitted: rows.filter(
+              (r) =>
+                !r.legacyUnknown &&
+                r.status !== null &&
+                r.status !== "CANCELLED" &&
+                !r.hasSubmission,
+            ).length,
+            overdue: rows.filter((r) => r.isOverdue).length,
+            needsResubmission: rows.filter(
+              (r) => r.status === "REVISION_REQUESTED",
+            ).length,
+            failed: rows.filter((r) => r.decision === "FAIL").length,
+            revisionRequired: rows.filter(
+              (r) => r.decision === "REVISION_REQUIRED",
+            ).length,
+            pendingReview: rows.filter((r) => r.pendingReview).length,
+            cancelled: rows.filter((r) => r.status === "CANCELLED").length,
+            legacyUnknown: rows.filter((r) => r.legacyUnknown).length,
+          },
+          weekly,
+          tasks: page(rows, q),
+          advisors: result.advisors,
+          students: result.students,
+        };
+      },
+      false,
+      true,
+    );
   }
   private async meetingActions(
     s: ProgressSession,

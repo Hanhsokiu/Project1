@@ -78,6 +78,7 @@ import type { DemoDb } from "../../shared/data/types";
 import { termDisplayLabel } from "../../shared/data/term-selection";
 import type { TermListStatus } from "../../shared/hooks/use-workflow-terms";
 import "./utc-registration-shell.css";
+import { prefetchRoute } from "../router/route-prefetch";
 /** Chữ trong ô "Đợt đồ án" khi chưa có danh sách để chọn (thay cho một dòng mẫu chung cho mọi trường hợp). */
 const TERM_LIST_PLACEHOLDERS = {
   loading: "Đang tải danh sách đợt…",
@@ -558,6 +559,9 @@ function Shell({
                           onClick={() => {
                             if (mobile) closeMobileMenu();
                           }}
+                          onMouseEnter={() => prefetchRoute(r.path)}
+                          onFocus={() => prefetchRoute(r.path)}
+                          onTouchStart={() => prefetchRoute(r.path)}
                           className={({ isActive }) =>
                             `nav-item ${isActive ? "active" : ""}`
                           }

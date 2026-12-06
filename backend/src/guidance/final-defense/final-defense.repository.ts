@@ -4,6 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { GuidanceSession } from "../tasks/guidance.repository";
 import { groupError } from "../../topic/review-groups/review-group.errors";
 import { UpstreamReadCache } from "./upstream-read-cache";
+import { defenseReadTransaction } from "../../defense/read-transaction";
 
 export class FinalDefenseSession extends GuidanceSession {
   readonly upstreamReads = new UpstreamReadCache();
@@ -203,10 +204,15 @@ export class FinalDefenseSession extends GuidanceSession {
 export class FinalDefenseRepository {
   constructor(private readonly prisma: PrismaService) {}
   read<T>(fn: (s: FinalDefenseSession) => Promise<T>) {
-    return this.prisma.$transaction((tx) => fn(new FinalDefenseSession(tx)), {
-      isolationLevel: "RepeatableRead",
-      timeout: 20000,
-    });
+    // GET only: gộp các findUnique/findMany giống nhau chạy đồng thời trong một giao dịch RepeatableRead
+    // (tránh N+1 qua mạng). Lệnh ghi dùng `write` với giao dịch gốc.
+    return this.prisma.$transaction(
+      (tx) => fn(new FinalDefenseSession(defenseReadTransaction(tx))),
+      {
+        isolationLevel: "RepeatableRead",
+        timeout: 20000,
+      },
+    );
   }
   write<T>(fn: (s: FinalDefenseSession) => Promise<T>) {
     return this.prisma

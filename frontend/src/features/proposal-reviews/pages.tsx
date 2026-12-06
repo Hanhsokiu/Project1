@@ -65,6 +65,8 @@ import {
   preferredWorkflowTerm,
   useWorkflowTerms,
 } from '../../shared/hooks/use-workflow-terms';
+import { useDebouncedValue } from '../../shared/hooks/use-debounced-value';
+import { keepPreviousInScope } from '../../shared/data/keep-previous';
 const message = (e: unknown) =>
   e ? getErrorMessage(e, 'Không thể xử lý đề cương. Hãy thử lại.') : undefined;
 function useRequestKey() {
@@ -114,10 +116,11 @@ export function ProposalReviewQueuePage() {
     queryFn: () => api.options(termId),
     enabled: !!termId,
   });
+  const querySearch = useDebouncedValue(search);
   const q: ReviewQuery = {
     page,
     limit: 20,
-    search,
+    search: querySearch,
     departmentId: departmentId || undefined,
     status: (status || undefined) as ReviewQuery['status'],
     unassigned: unassigned ? 'true' : undefined,
@@ -126,6 +129,7 @@ export function ProposalReviewQueuePage() {
     queryKey: ['proposal-queue', termId, q],
     queryFn: () => api.list(termId, q),
     enabled: !!termId,
+    placeholderData: keepPreviousInScope('proposal-queue', termId),
   });
   const filtersActive = !!(search || departmentId || status || unassigned);
   const clearFilters = () => {

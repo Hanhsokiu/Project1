@@ -17,6 +17,7 @@ import {
 } from "../../topic/proposal-reviews/proposal-review.validator";
 import { SubmissionService } from "../submissions/submission.service";
 import { groupError } from "../../topic/review-groups/review-group.errors";
+import { mapDefenseReads } from "../../defense/read-transaction";
 const json = (v: unknown) =>
   JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
 
@@ -383,157 +384,230 @@ export class WeeklyService {
     termId: string,
     q: WeeklyQuery,
   ): Promise<WeeklySummary> {
-    return this.repo.transaction(async (s) => {
-      const scope = await this.scope(s, userId, termId),
-        rows: WeeklyStudentRow[] = [];
-      // A student appears once per published week. Resolve these read-only
-      // contexts once inside this transaction, rather than repeating the same
-      // queries for every week and exhausting the shared database pool.
-      const advisors = new Map<
-        string,
-        Awaited<ReturnType<ProposalReviewValidator["advisor"]>> | null
-      >();
-      const obligations = new Map<
-        string,
-        Awaited<ReturnType<WeeklySession["obligations"]>>
-      >();
-      const plans = new Map<
-        string,
-        Awaited<ReturnType<WeeklySession["planFor"]>>
-      >();
-      for (const pair of await s.coveragePairs(termId)) {
-        const period = pair.refPeriodId,
-          ts = pair.refTermStudentId;
-        if (
-          period.state === "DRAFT" ||
-          !period.reportDueAt ||
-          (q.periodId && period.id !== q.periodId)
-        )
-          continue;
-        if (
-          scope.student &&
-          !scope.grant &&
-          !scope.lecturer &&
-          scope.student.id !== ts.id
-        )
-          continue;
-        const topic = ts.pr2bTopicWorkflowTermStudentId?.refTopicId;
-        const p = topic?.proposals.find((p) => p.studentId === ts.studentId);
-        const dept =
-          p?.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
-            ?.departmentId;
-        if (p && !advisors.has(p.id)) {
-          advisors.set(p.id, null);
+    return this.repo.transaction(
+      async (s) => {
+        const scope = await this.scope(s, userId, termId),
+          rows: WeeklyStudentRow[] = [];
+        // A student appears once per published week. Resolve these read-only
+        // contexts once inside this transaction, rather than repeating the same
+        // queries for every week and exhausting the shared database pool.
+        const advisors = new Map<
+          string,
+          Awaited<ReturnType<ProposalReviewValidator["advisor"]>> | null
+        >();
+        const obligations = new Map<
+          string,
+          Awaited<ReturnType<WeeklySession["obligations"]>>
+        >();
+        const plans = new Map<
+          string,
+          Awaited<ReturnType<WeeklySession["planFor"]>>
+        >();
+        const pairs = await s.coveragePairs(termId);
+        type Pair = (typeof pairs)[number];
+        const proposalOf = (pair: Pair) => {
+          const ts = pair.refTermStudentId;
+          return ts.pr2bTopicWorkflowTermStudentId?.refTopicId?.proposals.find(
+            (p) => p.studentId === ts.studentId,
+          );
+        };
+        // Pass 0: các dòng có thể hiển thị theo bộ lọc rẻ (không cần GVHD).
+        const open = pairs.filter((pair) => {
+          const period = pair.refPeriodId,
+            ts = pair.refTermStudentId;
+          return !(
+            period.state === "DRAFT" ||
+            !period.reportDueAt ||
+            (q.periodId && period.id !== q.periodId) ||
+            (scope.student &&
+              !scope.grant &&
+              !scope.lecturer &&
+              scope.student.id !== ts.id)
+          );
+        });
+        // Nạp ngữ cảnh GVHD của mọi đề cương cần xét, đồng thời (giao dịch đọc sẽ gộp truy vấn giống nhau).
+        const toLoad = new Map<
+          string,
+          NonNullable<ReturnType<typeof proposalOf>>
+        >();
+        for (const pair of open) {
+          const p = proposalOf(pair);
+          if (p) toLoad.set(p.id, p);
+        }
+        await mapDefenseReads(s.weeklyDb, [...toLoad.values()], async (p) => {
           try {
             advisors.set(p.id, await this.review.advisor(s, p));
           } catch (e) {
             if (!(e instanceof HttpException)) throw e;
+            advisors.set(p.id, null);
           }
-        }
-        const official = p ? (advisors.get(p.id) ?? null) : null;
-        const faculty =
-          scope.grant &&
-          (scope.grant.allDepartments ||
-            scope.grant.pr2bGrantDepartmentGrantId.some(
-              (d) => d.departmentId === dept,
-            ));
-        if (
-          !faculty &&
-          scope.student?.id !== ts.id &&
-          !(
-            scope.lecturer &&
-            official?.assignment.advisorId === scope.u.lecturer?.id
-          )
-        )
-          continue;
-        if (
-          (q.studentId && ts.studentId !== q.studentId) ||
-          (q.advisorId && official?.assignment.advisorId !== q.advisorId)
-        )
-          continue;
-        if (
-          q.studentSearch &&
-          !`${ts.student.fullName} ${ts.student.studentCode}`
-            .toLocaleLowerCase()
-            .includes(q.studentSearch.toLocaleLowerCase())
-        )
-          continue;
-        if (
-          q.advisorSearch &&
-          !official?.assignment.advisor.fullName
-            .toLocaleLowerCase()
-            .includes(q.advisorSearch.toLocaleLowerCase())
-        )
-          continue;
-        if (!obligations.has(ts.id))
-          obligations.set(ts.id, await s.obligations(ts.id));
-        const o = obligations.get(ts.id)!.find((o) => o.periodId === period.id);
-        const tw = o?.refCurrentTaskId?.pr2bTaskWorkflowTaskId;
-        const sw =
-          tw?.refCurrentSubmissionId?.pr2bSubmissionWorkflowSubmissionId;
-        const valid =
-          !!sw?.submittedAt &&
-          !!sw.contextSnapshot &&
-          tw?.state !== "CANCELLED";
-        const decision =
-          valid && sw?.refEffectiveReviewId?.state === "RECORDED"
-            ? sw.refEffectiveReviewId
-            : null;
-        if (p && !plans.has(p.id)) plans.set(p.id, await s.planFor(p.id));
-        const plan = p ? (plans.get(p.id) ?? null) : null;
-        const status = !valid
-          ? "NOT_SUBMITTED"
-          : (decision?.decision ?? "PENDING");
-        if (q.isLate && (!valid || sw?.isLate !== (q.isLate === "true")))
-          continue;
-        if (q.status && q.status !== status) continue;
-        rows.push({
-          periodId: period.id,
-          label: period.label,
-          startsAt: period.startsAt.toISOString(),
-          endsAt: period.endsAt.toISOString(),
-          dueAt: period.reportDueAt.toISOString(),
-          studentId: ts.studentId,
-          studentName: ts.student.fullName,
-          studentCode: ts.student.studentCode,
-          advisorId: official?.assignment.advisorId ?? null,
-          advisorName: official?.assignment.advisor.fullName ?? null,
-          topicTitle: topic?.title ?? null,
-          proposalId: p?.id ?? null,
-          obligationId: o?.id ?? null,
-          taskId: o?.currentTaskId ?? null,
-          submissionId: valid ? sw!.submissionId : null,
-          versionNumber: valid ? (sw!.versionNumber ?? 0) : 0,
-          taskCount: plan
-            ? await s.taskCount({
-                guidancePlanId: plan.id,
-                pr2bTaskWorkflowTaskId: {
-                  is: {
-                    periodId: period.id,
-                    kind: "AD_HOC",
-                    state: { not: "CANCELLED" },
-                  },
-                },
-              })
-            : 0,
-          status,
-          isLate: valid ? sw!.isLate : null,
-          submittedAt: valid ? sw!.submittedAt!.toISOString() : null,
-          revisionDueAt: decision?.revisionDueAt?.toISOString() ?? null,
         });
-      }
-      rows.sort(
-        (a, b) =>
-          a.startsAt.localeCompare(b.startsAt) ||
-          a.studentCode.localeCompare(b.studentCode),
-      );
-      return {
-        data: rows.slice((q.page - 1) * q.limit, q.page * q.limit),
-        total: rows.length,
-        page: q.page,
-        totalPages: Math.ceil(rows.length / q.limit),
-        metrics: weeklyMetrics(rows),
-      };
-    });
+        const accepted: Array<{
+          pair: Pair;
+          p: ReturnType<typeof proposalOf>;
+          official: Awaited<
+            ReturnType<ProposalReviewValidator["advisor"]>
+          > | null;
+        }> = [];
+        for (const pair of pairs) {
+          const period = pair.refPeriodId,
+            ts = pair.refTermStudentId;
+          if (
+            period.state === "DRAFT" ||
+            !period.reportDueAt ||
+            (q.periodId && period.id !== q.periodId)
+          )
+            continue;
+          if (
+            scope.student &&
+            !scope.grant &&
+            !scope.lecturer &&
+            scope.student.id !== ts.id
+          )
+            continue;
+          const topic = ts.pr2bTopicWorkflowTermStudentId?.refTopicId;
+          const p = topic?.proposals.find((p) => p.studentId === ts.studentId);
+          const dept =
+            p?.topic.researchArea?.pr2bResearchAreaWorkflowResearchAreaId
+              ?.departmentId;
+          if (p && !advisors.has(p.id)) {
+            advisors.set(p.id, null);
+            try {
+              advisors.set(p.id, await this.review.advisor(s, p));
+            } catch (e) {
+              if (!(e instanceof HttpException)) throw e;
+            }
+          }
+          const official = p ? (advisors.get(p.id) ?? null) : null;
+          const faculty =
+            scope.grant &&
+            (scope.grant.allDepartments ||
+              scope.grant.pr2bGrantDepartmentGrantId.some(
+                (d) => d.departmentId === dept,
+              ));
+          if (
+            !faculty &&
+            scope.student?.id !== ts.id &&
+            !(
+              scope.lecturer &&
+              official?.assignment.advisorId === scope.u.lecturer?.id
+            )
+          )
+            continue;
+          if (
+            (q.studentId && ts.studentId !== q.studentId) ||
+            (q.advisorId && official?.assignment.advisorId !== q.advisorId)
+          )
+            continue;
+          if (
+            q.studentSearch &&
+            !`${ts.student.fullName} ${ts.student.studentCode}`
+              .toLocaleLowerCase()
+              .includes(q.studentSearch.toLocaleLowerCase())
+          )
+            continue;
+          if (
+            q.advisorSearch &&
+            !official?.assignment.advisor.fullName
+              .toLocaleLowerCase()
+              .includes(q.advisorSearch.toLocaleLowerCase())
+          )
+            continue;
+          accepted.push({ pair, p, official });
+        }
+        // Chỉ nạp dữ liệu riêng tư của các dòng đã qua phạm vi/bộ lọc; truy vấn đồng thời, gộp theo giao dịch đọc.
+        const wantTs = [
+          ...new Set(accepted.map((x) => x.pair.refTermStudentId.id)),
+        ];
+        const wantProposals = [
+          ...new Set(accepted.flatMap((x) => (x.p ? [x.p.id] : []))),
+        ];
+        await Promise.all([
+          mapDefenseReads(s.weeklyDb, wantTs, async (id) => {
+            obligations.set(id, await s.obligations(id));
+          }),
+          mapDefenseReads(s.weeklyDb, wantProposals, async (id) => {
+            plans.set(id, await s.planFor(id));
+          }),
+        ]);
+        const planIds = [...plans.values()].flatMap((plan) =>
+          plan ? [plan.id] : [],
+        );
+        const adHocCounts = new Map<string, number>();
+        if (planIds.length)
+          for (const t of await s.adHocTaskPeriods(planIds)) {
+            const key = `${t.guidancePlanId}:${t.pr2bTaskWorkflowTaskId?.periodId}`;
+            adHocCounts.set(key, (adHocCounts.get(key) ?? 0) + 1);
+          }
+        for (const { pair, p, official } of accepted) {
+          const period = pair.refPeriodId,
+            ts = pair.refTermStudentId,
+            topic = ts.pr2bTopicWorkflowTermStudentId?.refTopicId;
+          if (!obligations.has(ts.id))
+            obligations.set(ts.id, await s.obligations(ts.id));
+          const o = obligations
+            .get(ts.id)!
+            .find((o) => o.periodId === period.id);
+          const tw = o?.refCurrentTaskId?.pr2bTaskWorkflowTaskId;
+          const sw =
+            tw?.refCurrentSubmissionId?.pr2bSubmissionWorkflowSubmissionId;
+          const valid =
+            !!sw?.submittedAt &&
+            !!sw.contextSnapshot &&
+            tw?.state !== "CANCELLED";
+          const decision =
+            valid && sw?.refEffectiveReviewId?.state === "RECORDED"
+              ? sw.refEffectiveReviewId
+              : null;
+          if (p && !plans.has(p.id)) plans.set(p.id, await s.planFor(p.id));
+          const plan = p ? (plans.get(p.id) ?? null) : null;
+          const status = !valid
+            ? "NOT_SUBMITTED"
+            : (decision?.decision ?? "PENDING");
+          if (q.isLate && (!valid || sw?.isLate !== (q.isLate === "true")))
+            continue;
+          if (q.status && q.status !== status) continue;
+          rows.push({
+            periodId: period.id,
+            label: period.label,
+            startsAt: period.startsAt.toISOString(),
+            endsAt: period.endsAt.toISOString(),
+            dueAt: period.reportDueAt!.toISOString(),
+            studentId: ts.studentId,
+            studentName: ts.student.fullName,
+            studentCode: ts.student.studentCode,
+            advisorId: official?.assignment.advisorId ?? null,
+            advisorName: official?.assignment.advisor.fullName ?? null,
+            topicTitle: topic?.title ?? null,
+            proposalId: p?.id ?? null,
+            obligationId: o?.id ?? null,
+            taskId: o?.currentTaskId ?? null,
+            submissionId: valid ? sw!.submissionId : null,
+            versionNumber: valid ? (sw!.versionNumber ?? 0) : 0,
+            taskCount: plan
+              ? (adHocCounts.get(`${plan.id}:${period.id}`) ?? 0)
+              : 0,
+            status,
+            isLate: valid ? sw!.isLate : null,
+            submittedAt: valid ? sw!.submittedAt!.toISOString() : null,
+            revisionDueAt: decision?.revisionDueAt?.toISOString() ?? null,
+          });
+        }
+        rows.sort(
+          (a, b) =>
+            a.startsAt.localeCompare(b.startsAt) ||
+            a.studentCode.localeCompare(b.studentCode),
+        );
+        return {
+          data: rows.slice((q.page - 1) * q.limit, q.page * q.limit),
+          total: rows.length,
+          page: q.page,
+          totalPages: Math.ceil(rows.length / q.limit),
+          metrics: weeklyMetrics(rows),
+        };
+      },
+      false,
+      true,
+    );
   }
 }

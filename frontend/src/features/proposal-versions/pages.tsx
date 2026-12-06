@@ -76,6 +76,8 @@ import {
   preferredWorkflowTerm,
   useWorkflowTerms,
 } from '../../shared/hooks/use-workflow-terms';
+import { useDebouncedValue } from '../../shared/hooks/use-debounced-value';
+import { keepPreviousInScope } from '../../shared/data/keep-previous';
 const errorText = (e: unknown) =>
   e ? getErrorMessage(e, 'Không thể tải/lưu đề cương.') : undefined;
 const readinessText: Record<string, string> = {
@@ -122,16 +124,18 @@ export function ProposalEditorListPage() {
       setPage(1);
     }
   }, [requestedSearch]);
+  const querySearch = useDebouncedValue(search);
   const list = useQuery({
-    queryKey: ['proposal-editor-list', termId, page, search, status],
+    queryKey: ['proposal-editor-list', termId, page, querySearch, status],
     queryFn: () =>
       proposalReviewApi.list(termId, {
         page,
         limit: 20,
-        search,
+        search: querySearch,
         status: (status || undefined) as ReviewQuery['status'],
       }),
     enabled: !!termId,
+    placeholderData: keepPreviousInScope('proposal-editor-list', termId),
   });
   const filtersActive = !!(search || status);
   const clearFilters = () => {

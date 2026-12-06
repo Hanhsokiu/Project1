@@ -4,7 +4,16 @@ import type {
   FinalResultState,
   FinalResultView,
 } from "@doan/shared";
-import { Button, Card, Field, Notice } from "../../../shared/components/kit";
+import {
+  Actions,
+  Button,
+  Card,
+  Empty,
+  Field,
+  Notice,
+  StatePill,
+  Table,
+} from "../defense-ui";
 export const resultStates: Record<FinalResultState, string> = {
   INCOMPLETE: "Chưa đủ dữ liệu",
   READY: "Đủ dữ liệu để tính thử",
@@ -65,65 +74,73 @@ export function resultReason(code: string) {
 export function FinalResultRows({
   items,
   select,
+  selectedId,
 }: {
   items: FinalResultView[];
   select: (v: FinalResultView) => void;
+  selectedId?: string;
 }) {
   if (!items.length)
-    return <Notice>Không có kết quả trong phạm vi được cấp quyền.</Notice>;
+    return <Empty title="Không có kết quả trong phạm vi được cấp quyền." />;
+  const headings = [
+    "Sinh viên",
+    "Hội đồng",
+    "Trạng thái",
+    "Phiếu hợp lệ / bắt buộc",
+    "GVHD",
+    "Phản biện",
+    "Hội đồng",
+    "Điểm cuối",
+    "Chi tiết",
+  ];
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
-        <thead>
-          <tr>
-            {[
-              "Sinh viên",
-              "Hội đồng",
-              "Trạng thái",
-              "Phiếu hợp lệ / bắt buộc",
-              "GVHD",
-              "Phản biện",
-              "Hội đồng",
-              "Điểm cuối",
-              "",
-            ].map((c, i) => (
-              <th key={i}>{c}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((v) => {
-            const score = v.savedCalculation ?? v.calculation;
-            return (
-              <tr key={v.termStudentId}>
-                <td>
-                  {v.studentCode} — {v.studentName}
-                </td>
-                <td>{v.committeeCode ?? "—"}</td>
-                <td>{resultStates[v.state]}</td>
-                <td>
-                  {v.visibility === "STUDENT"
-                    ? "—"
-                    : `${v.validCount} / ${v.requiredCount ?? "chưa xác minh"}`}
-                </td>
-                <td>{score?.components.ADVISOR_UC17 ?? "—"}</td>
-                <td>{score?.reviewerScore ?? "—"}</td>
-                <td>{score?.committeeScore ?? "—"}</td>
-                <td>
-                  {score?.finalScore ?? "—"}
-                  {v.state === "READY" ? " (dự kiến)" : ""}
-                </td>
-                <td>
-                  <Button type="button" onClick={() => select(v)}>
-                    Chi tiết
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table label="Danh sách kết quả bảo vệ">
+      <thead>
+        <tr>
+          {headings.map((c, i) => (
+            <th key={i}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((v) => {
+          const score = v.savedCalculation ?? v.calculation;
+          return (
+            <tr
+              key={v.termStudentId}
+              className={
+                selectedId === v.termStudentId ? "is-selected" : undefined
+              }
+            >
+              <td data-label="Sinh viên">
+                {v.studentCode} — {v.studentName}
+              </td>
+              <td data-label="Hội đồng">{v.committeeCode ?? "—"}</td>
+              <td data-label="Trạng thái">
+                <StatePill state={v.state}>{resultStates[v.state]}</StatePill>
+              </td>
+              <td data-label="Phiếu hợp lệ / bắt buộc">
+                {v.visibility === "STUDENT"
+                  ? "—"
+                  : `${v.validCount} / ${v.requiredCount ?? "chưa xác minh"}`}
+              </td>
+              <td data-label="GVHD">{score?.components.ADVISOR_UC17 ?? "—"}</td>
+              <td data-label="Phản biện">{score?.reviewerScore ?? "—"}</td>
+              <td data-label="Điểm hội đồng">{score?.committeeScore ?? "—"}</td>
+              <td data-label="Điểm cuối">
+                <strong>{score?.finalScore ?? "—"}</strong>
+                {v.state === "READY" ? " (dự kiến)" : ""}
+              </td>
+              <td data-label="Chi tiết">
+                <Button type="button" onClick={() => select(v)}>
+                  Chi tiết
+                </Button>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }
 export function FinalResultDetail({
@@ -151,25 +168,32 @@ export function FinalResultDetail({
         {v.studentCode} — {v.studentName}
       </h2>
       <p>{v.title}</p>
-      <p>{resultStates[v.state]}</p>
+      <div className="dfn-pills">
+        <StatePill state={v.state}>{resultStates[v.state]}</StatePill>
+      </div>
       {v.schedule && (
         <p>
           Lịch bảo vệ: {v.schedule.startAt} → {v.schedule.endAt}
         </p>
       )}
       {v.blockers.map((b, i) => (
-        <Notice key={i}>{resultReason(b)}</Notice>
+        <Notice key={i} tone="warning">
+          {resultReason(b)}
+        </Notice>
       ))}
       {score && (
         <>
-          <p>
-            {saved
-              ? "Kết quả đã lưu"
-              : v.visibility === "STUDENT"
-                ? "Kết quả chính thức"
-                : "Kết quả tính thử, chưa chốt"}
-            : <strong>{score.finalScore}</strong>
-          </p>
+          <div className="dfn-total">
+            <span>
+              {saved
+                ? "Kết quả đã lưu"
+                : v.visibility === "STUDENT"
+                  ? "Kết quả chính thức"
+                  : "Kết quả tính thử, chưa chốt"}
+              :
+            </span>{" "}
+            <strong>{score.finalScore}</strong>
+          </div>
           <p>
             {score.isPassed === null
               ? "Chưa áp dụng quy định đạt/xếp loại."
@@ -187,7 +211,7 @@ export function FinalResultDetail({
             còn thiếu: {v.missingCount ?? "chưa xác minh"}.
           </p>
           {!!displayedSources.length && (
-            <table className="w-full">
+            <Table label="Các nguồn điểm">
               <thead>
                 <tr>
                   <th>Nguồn điểm</th>
@@ -200,15 +224,17 @@ export function FinalResultDetail({
               <tbody>
                 {displayedSources.map((s) => (
                   <tr key={s.source + s.lecturerId}>
-                    <td>{sourceNames[s.source]}</td>
-                    <td>{v.lecturerNames[s.lecturerId] ?? s.lecturerId}</td>
-                    <td>{s.role}</td>
-                    <td>{s.totalScore}</td>
-                    <td>{s.revision}</td>
+                    <td data-label="Nguồn điểm">{sourceNames[s.source]}</td>
+                    <td data-label="Giảng viên">
+                      {v.lecturerNames[s.lecturerId] ?? s.lecturerId}
+                    </td>
+                    <td data-label="Vai trò">{s.role}</td>
+                    <td data-label="Điểm">{s.totalScore}</td>
+                    <td data-label="Phiên bản">{s.revision}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           )}
           {displayedPolicy && (
             <div>
@@ -243,9 +269,16 @@ export function FinalResultDetail({
               Công bố: {v.publishedBy}, {v.publishedAt}
             </p>
           )}
-          <Button type="button" disabled={pending} onClick={preview}>
-            Tính thử / kiểm tra lại nguồn
-          </Button>
+          <Actions>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={preview}
+            >
+              Tính thử / kiểm tra lại nguồn
+            </Button>
+          </Actions>
           <Field label="Lý do xác nhận (nếu quy định yêu cầu)">
             <textarea
               value={reason}
@@ -255,7 +288,7 @@ export function FinalResultDetail({
             />
           </Field>
           {(["confirm", "finalize", "publish"] as const).map((action) => (
-            <div key={action}>
+            <div key={action} className="dfn-action-item">
               <Button
                 type="button"
                 disabled={
@@ -284,9 +317,7 @@ export function FinalResultDetail({
                 }
               </Button>
               {v.actions[action].map((b, i) => (
-                <p className="text-sm text-slate-600" key={i}>
-                  {resultReason(b)}
-                </p>
+                <p key={i}>{resultReason(b)}</p>
               ))}
             </div>
           ))}
