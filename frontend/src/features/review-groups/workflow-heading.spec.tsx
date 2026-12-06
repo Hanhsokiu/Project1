@@ -32,6 +32,61 @@ describe("workflow headings by audience", () => {
     expect(html).toContain("chốt hồ sơ chính thức");
     expect(html).toContain("xác nhận tiếp nhận bản giấy");
   });
+  it("places the page's main action inside the heading only when one is given", () => {
+    state.role = "FACULTY";
+    const withAction = renderToStaticMarkup(
+      <WorkflowHeading
+        path="/topic/review-groups"
+        actions={<a href="/topic/review-groups/new">Tạo nhóm</a>}
+      />,
+    );
+    expect(withAction).toContain("workflow-heading-actions");
+    expect(withAction).toContain("Tạo nhóm");
+    const without = renderToStaticMarkup(
+      <WorkflowHeading path="/topic/review-groups" />,
+    );
+    expect(without).not.toContain("workflow-heading-actions");
+  });
+  it("labels every guidance page with the same group name as the sidebar", () => {
+    state.role = "STUDENT";
+    const student = renderToStaticMarkup(
+      <WorkflowHeading path="/guidance/weeks" />,
+    );
+    expect(student).toContain("Hướng dẫn đồ án");
+    expect(student).toContain("hạn nộp");
+    expect(student).not.toContain("Hướng dẫn &amp; báo cáo tuần");
+    state.role = "FACULTY";
+    const faculty = renderToStaticMarkup(
+      <WorkflowHeading path="/guidance/weeks" />,
+    );
+    expect(faculty).toContain("Hướng dẫn &amp; báo cáo tuần");
+    expect(faculty).toContain("Lập các tuần báo cáo");
+    state.role = "LECTURER";
+    const lecturer = renderToStaticMarkup(
+      <WorkflowHeading path="/guidance/weeks" />,
+    );
+    expect(lecturer).toContain("Hướng dẫn &amp; báo cáo tuần");
+    expect(lecturer).toContain("sinh viên bạn hướng dẫn");
+  });
+  it("describes the review, progress and final report pages for their audience", () => {
+    state.role = "LECTURER";
+    expect(
+      renderToStaticMarkup(<WorkflowHeading path="/guidance/review" />),
+    ).toContain("viết nhận xét");
+    expect(
+      renderToStaticMarkup(
+        <WorkflowHeading path="/guidance/defense-confirm" />,
+      ),
+    ).toContain("quyết định cho sinh viên bảo vệ");
+    state.role = "FACULTY";
+    expect(
+      renderToStaticMarkup(<WorkflowHeading path="/guidance/progress" />),
+    ).toContain("nhiệm vụ quá hạn");
+    state.role = "STUDENT";
+    expect(
+      renderToStaticMarkup(<WorkflowHeading path="/guidance/final-report" />),
+    ).toContain("quyển báo cáo đồ án");
+  });
   it("shows lecturer guidance and assigned review responsibilities", () => {
     state.role = "LECTURER";
     const plan = renderToStaticMarkup(

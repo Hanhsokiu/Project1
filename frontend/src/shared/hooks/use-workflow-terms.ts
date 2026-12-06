@@ -11,6 +11,21 @@ export type WorkflowTerm = TermIdentity & {
   canManage?: boolean;
 };
 
+/** Tình trạng danh sách đợt của ô "Đợt đồ án": đang tải, đã có đợt, chưa có đợt nào, hoặc lỗi. */
+export type TermListStatus = "loading" | "ready" | "empty" | "error";
+
+/**
+ * Chỉ báo lỗi khi chưa có gì để hiển thị: nếu lần tải nền thất bại nhưng vẫn còn
+ * danh sách cũ thì người dùng tiếp tục dùng danh sách đó.
+ */
+export function termListStatus(query: {
+  data?: readonly unknown[];
+  isError: boolean;
+}): TermListStatus {
+  if (query.data) return query.data.length ? "ready" : "empty";
+  return query.isError ? "error" : "loading";
+}
+
 export function useWorkflowTerms(
   groups: boolean | "guidance" = false,
   enabled = true,

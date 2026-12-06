@@ -116,6 +116,8 @@ async function main() {
       if (p === '/notifications/me') return send([]);
       if (['/students', '/lecturers', '/registrations'].includes(p))
         return send({ items: [], total: 0 });
+      if (/^\/registrations\/term\/[^/]+$/.test(p))
+        return send({ items: [], stats: { total: 0, draft: 0, submitted: 0 } });
       if (['/departments', '/research-areas'].includes(p) || p.startsWith('/notifications/outbox/term/')) return send([]);
       if (/^\/assignments\/term\/[^/]+\/(plan|results)$/.test(p)) return send({ plan: null, assignments: [] });
       if (p === '/weekly-plans/options') return send(rows.map((r) => ({ ...r, canManage: true })));
@@ -168,7 +170,8 @@ async function main() {
     });
     const origin = 'http://127.0.0.1:50186';
     const openTerms = async () => {
-      const group = page.getByRole('button', { name: 'Danh mục & kế hoạch', exact: true });
+      // Menu dùng tên nhóm thân thiện ("Chuẩn bị đợt đồ án") chứ không phải tên nhóm trong route-manifest.
+      const group = page.getByRole('button', { name: /(Chuẩn bị đợt đồ án|Danh mục & kế hoạch)$/ });
       if (await group.getAttribute('aria-expanded') !== 'true') await group.click();
       await page.getByRole('link', { name: 'Kỳ học & đợt đồ án', exact: true }).click();
     };
@@ -192,8 +195,7 @@ async function main() {
     console.log('PASS Create term through faculty UI and select it');
     const selectWorkflow = async (name, label) => {
       const group = page.getByRole('button', {
-        name: 'Đề cương & xét duyệt',
-        exact: true,
+        name: /Đề cương & xét duyệt$/,
       });
       if ((await group.getAttribute('aria-expanded')) !== 'true')
         await group.click();

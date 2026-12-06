@@ -16,6 +16,27 @@ export function termLabel(term: TermIdentity) {
   ].join(" · ");
 }
 
+/**
+ * Tên đợt dễ đọc cho người dùng: bỏ tiền tố dữ liệu mẫu như "[MẪU 1–8]".
+ * Người quản lý vẫn thấy mã đợt để phân biệt các đợt gần giống nhau.
+ */
+export function termDisplayLabel(
+  term: TermIdentity,
+  options: { withCode?: boolean } = {},
+) {
+  const clean = (value?: string) =>
+    (value || "").replace(/\[[^\]]*\]\s*/g, "").trim();
+  return [
+    ...new Set(
+      [
+        options.withCode ? term.code : "",
+        clean(term.name),
+        clean(term.program || term.trainingSystem?.name),
+      ].filter(Boolean),
+    ),
+  ].join(" · ");
+}
+
 export function selectedTerm<T extends { id: string }>(
   terms: T[],
   requested: string | null | undefined,

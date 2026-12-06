@@ -8,12 +8,17 @@ import type {
   ReviewerWorkspace,
 } from "@doan/shared";
 import {
+  Actions,
   Button,
   Card,
+  CheckOption,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 export const reviewerLabels: Record<string, string> = {
   NONE: "Chưa phân công",
   DRAFT: "Dự thảo",
@@ -64,10 +69,14 @@ export const reviewerLabels: Record<string, string> = {
   REVIEWERS_FINALIZED: "Chốt phân công",
 };
 export const reviewerReason = (r: string) => reviewerLabels[r] ?? r;
-export function ReviewerReasons({ values }: { values: string[] }) {
-  return values.length ? (
-    <Notice>{[...new Set(values)].map(reviewerReason).join("; ")}</Notice>
-  ) : null;
+export function ReviewerReasons({
+  values,
+  title,
+}: {
+  values: string[];
+  title?: string;
+}) {
+  return <Reasons values={values} translate={reviewerReason} title={title} />;
 }
 export function ReviewerRows({
   items,
@@ -76,6 +85,7 @@ export function ReviewerRows({
   pending,
   choose,
   select,
+  selectedId,
 }: {
   items: ReviewerView[];
   workspace?: ReviewerWorkspace;
@@ -83,65 +93,75 @@ export function ReviewerRows({
   pending: boolean;
   choose: (id: string) => void;
   select: (id: string) => void;
+  selectedId?: string;
 }) {
   if (!items.length)
     return <Empty title="Không có hồ sơ trong phạm vi/bộ lọc" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Chọn</th>
-            <th>Sinh viên / Đề tài</th>
-            <th>Hội đồng</th>
-            <th>GVHD</th>
-            <th>GVPB</th>
-            <th>Trạng thái</th>
-            <th>Chi tiết</th>
+    <Table label="Danh sách hồ sơ phân công phản biện">
+      <thead>
+        <tr>
+          <th>Chọn</th>
+          <th>Sinh viên / Đề tài</th>
+          <th>Hội đồng</th>
+          <th>GVHD</th>
+          <th>GVPB</th>
+          <th>Trạng thái</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((c) => (
+          <tr
+            key={c.id}
+            className={selectedId === c.id ? "is-selected" : undefined}
+          >
+            <td data-label="Chọn" className="dfn-cell-check">
+              <input
+                type="checkbox"
+                aria-label={`Chọn ${c.studentCode}`}
+                checked={selected.includes(c.id)}
+                disabled={
+                  pending ||
+                  !c.binding ||
+                  ["FINALIZED", "LEGACY_UNVERIFIED"].includes(c.state)
+                }
+                onChange={() => choose(c.id)}
+              />
+            </td>
+            <td data-label="Sinh viên / Đề tài">
+              <div>
+                <strong>
+                  {c.studentCode} · {c.studentName}
+                </strong>
+                <small>{c.title}</small>
+              </div>
+            </td>
+            <td data-label="Hội đồng">
+              {c.committeeCode ?? "Chưa có hội đồng chính thức"}
+            </td>
+            <td data-label="GVHD">{c.advisorName ?? "Chưa xác minh"}</td>
+            <td data-label="GVPB">
+              {c.reviewerIds
+                .map(
+                  (id) =>
+                    workspace?.lecturers.find((l) => l.id === id)?.name ??
+                    "Giảng viên cần đối soát",
+                )
+                .join(", ") || "Chưa phân"}
+            </td>
+            <td data-label="Trạng thái">
+              <StatePill state={c.state}>{reviewerLabels[c.state]}</StatePill>
+            </td>
+            <td data-label="Chi tiết">
+              <Button variant="secondary" onClick={() => select(c.id)}>
+                Xem hồ sơ
+              </Button>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {items.map((c) => (
-            <tr key={c.id}>
-              <td>
-                <input
-                  type="checkbox"
-                  aria-label={`Chọn ${c.studentCode}`}
-                  checked={selected.includes(c.id)}
-                  disabled={
-                    pending ||
-                    !c.binding ||
-                    ["FINALIZED", "LEGACY_UNVERIFIED"].includes(c.state)
-                  }
-                  onChange={() => choose(c.id)}
-                />
-              </td>
-              <td>
-                {c.studentCode} · {c.studentName}
-                <p>{c.title}</p>
-              </td>
-              <td>{c.committeeCode ?? "Chưa có hội đồng chính thức"}</td>
-              <td>{c.advisorName ?? "Chưa xác minh"}</td>
-              <td>
-                {c.reviewerIds
-                  .map(
-                    (id) =>
-                      workspace?.lecturers.find((l) => l.id === id)?.name ??
-                      "Giảng viên cần đối soát",
-                  )
-                  .join(", ") || "Chưa phân"}
-              </td>
-              <td>{reviewerLabels[c.state]}</td>
-              <td>
-                <Button variant="secondary" onClick={() => select(c.id)}>
-                  Xem hồ sơ
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 export function ReviewerLoads({
@@ -150,11 +170,14 @@ export function ReviewerLoads({
   workspace: ReviewerWorkspace;
 }) {
   return (
-    <Card title="Giảng viên trong phạm vi và tải toàn kỳ">
+    <Card
+      title="Giảng viên trong phạm vi và tải toàn kỳ"
+      description="Xem nhanh ai còn nhận được thêm phản biện trước khi chọn."
+    >
       {!w.lecturers.length ? (
         <Empty title="Không có giảng viên trong roster/phạm vi" />
       ) : (
-        <table className="w-full text-sm">
+        <Table label="Tải công việc của giảng viên">
           <thead>
             <tr>
               <th>Giảng viên</th>
@@ -166,16 +189,18 @@ export function ReviewerLoads({
           <tbody>
             {w.lecturers.map((l) => (
               <tr key={l.id}>
-                <td>
+                <td data-label="Giảng viên">
                   {l.code} · {l.name}
                 </td>
-                <td>{l.reviewLoad}</td>
-                <td>{l.otherStudentDuties}</td>
-                <td>{l.totalLoad}</td>
+                <td data-label="Phản biện">{l.reviewLoad}</td>
+                <td data-label="Hướng dẫn + hội đồng">
+                  {l.otherStudentDuties}
+                </td>
+                <td data-label="Tổng tải">{l.totalLoad}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </Card>
   );
@@ -198,7 +223,13 @@ export function ReviewerEditor({
     [error, setError] = useState("");
   const assignDisabled = pending || !!c.blockers.assign.length || !c.binding;
   return (
-    <Card title={`${c.studentCode} · ${c.studentName}`}>
+    <Card
+      title={`${c.studentCode} · ${c.studentName}`}
+      description="Tích chọn giảng viên phản biện, ghi lý do rồi lưu dự thảo. Khi đã đúng ý, bấm chốt."
+    >
+      <div className="dfn-pills">
+        <StatePill state={c.state}>{reviewerLabels[c.state]}</StatePill>
+      </div>
       <p>
         {c.title} · Hội đồng {c.committeeCode ?? "chưa có"} · GVHD{" "}
         {c.advisorName ?? "chưa xác minh"}
@@ -208,7 +239,7 @@ export function ReviewerEditor({
       </p>
       <ReviewerReasons values={c.issues} />
       <ReviewerReasons values={c.blockers.assign} />
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -231,39 +262,41 @@ export function ReviewerEditor({
             Chọn GVPB — {w.policy?.reviewersPerStudent ?? "chờ duyệt"} người/đồ
             án
           </legend>
-          {c.candidates.map((candidate) => {
-            const l = w.lecturers.find((l) => l.id === candidate.lecturerId);
-            return (
-              <label key={candidate.lecturerId} className="block">
-                <input
-                  type="checkbox"
+          <div className="dfn-check-list">
+            {c.candidates.map((candidate) => {
+              const l = w.lecturers.find((l) => l.id === candidate.lecturerId);
+              return (
+                <CheckOption
+                  key={candidate.lecturerId}
                   checked={chosen.includes(candidate.lecturerId)}
                   disabled={
                     !!candidate.reasons.length &&
                     !chosen.includes(candidate.lecturerId)
                   }
-                  onChange={(e) =>
+                  onChange={(checked) =>
                     setChosen(
-                      e.target.checked
+                      checked
                         ? [...chosen, candidate.lecturerId]
                         : chosen.filter((id) => id !== candidate.lecturerId),
                     )
                   }
-                />
-                {l?.code} · {l?.name ?? candidate.lecturerId} · Tải phản biện{" "}
-                {l?.reviewLoad ?? 0}
-                {candidate.reasons.length > 0 && (
-                  <span>
-                    {" "}
-                    — {candidate.reasons.map(reviewerReason).join("; ")}
-                  </span>
-                )}
-              </label>
-            );
-          })}
+                >
+                  <strong>
+                    {l?.code} · {l?.name ?? candidate.lecturerId} · Tải phản
+                    biện {l?.reviewLoad ?? 0}
+                  </strong>
+                  {candidate.reasons.length > 0 && (
+                    <small>
+                      {candidate.reasons.map(reviewerReason).join("; ")}
+                    </small>
+                  )}
+                </CheckOption>
+              );
+            })}
+          </div>
         </fieldset>
         {!c.candidates.some((l) => !l.reasons.length) && (
-          <Notice>
+          <Notice tone="warning">
             Không có GVPB hợp lệ theo xung đột, tiêu chuẩn và tải hiện hành.
           </Notice>
         )}
@@ -276,38 +309,45 @@ export function ReviewerEditor({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Button type="submit" disabled={assignDisabled} loading={pending}>
-          Lưu dự thảo phản biện
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={assignDisabled || !c.revision || !chosen.length}
-          onClick={() => setChosen([])}
-        >
-          Gỡ các GVPB dự thảo
-        </Button>
-        <ReviewerReasons values={c.blockers.finalize} />
-        <Button
-          type="button"
-          disabled={
-            pending ||
-            !!c.blockers.finalize.length ||
-            !c.binding ||
-            !reason.trim()
-          }
-          onClick={() => {
-            const b = ReviewerFinalizeSchema.safeParse({
-              termId: w.termId,
-              rosterHash: w.rosterHash,
-              reason,
-              members: [c.binding],
-            });
-            if (b.success) finalize(b.data);
-          }}
-        >
-          Chốt phân công phản biện
-        </Button>
+        <Actions>
+          <Button type="submit" disabled={assignDisabled} loading={pending}>
+            Lưu dự thảo phản biện
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={assignDisabled || !c.revision || !chosen.length}
+            onClick={() => setChosen([])}
+          >
+            Gỡ các GVPB dự thảo
+          </Button>
+        </Actions>
+        <ReviewerReasons
+          values={c.blockers.finalize}
+          title="Chưa thể chốt phân công"
+        />
+        <Actions>
+          <Button
+            type="button"
+            disabled={
+              pending ||
+              !!c.blockers.finalize.length ||
+              !c.binding ||
+              !reason.trim()
+            }
+            onClick={() => {
+              const b = ReviewerFinalizeSchema.safeParse({
+                termId: w.termId,
+                rosterHash: w.rosterHash,
+                reason,
+                members: [c.binding],
+              });
+              if (b.success) finalize(b.data);
+            }}
+          >
+            Chốt phân công phản biện
+          </Button>
+        </Actions>
       </form>
       <h3>Lịch sử phân công</h3>
       {!c.history.length ? (
@@ -342,7 +382,8 @@ export function ReviewerPreview({
   return (
     <Card title={`Đề xuất phản biện: ${reviewerLabels[p.status]}`}>
       <ReviewerReasons values={p.reasons} />
-      <p>Phương án cần Khoa kiểm tra và áp dụng riêng.</p>
+      <Notice>Phương án cần Khoa kiểm tra và áp dụng riêng.</Notice>
+      <h3>Phương án đề xuất</h3>
       <ul>
         {p.placements.map((c) => (
           <li key={c.termStudentId}>
@@ -376,18 +417,20 @@ export function ReviewerPreview({
           onChange={(e) => setReason(e.target.value)}
         />
       </Field>
-      <Button
-        disabled={
-          blocked ||
-          pending ||
-          p.status !== "FEASIBLE" ||
-          !p.placements.length ||
-          !reason.trim()
-        }
-        onClick={() => apply(reason)}
-      >
-        Áp dụng thành dự thảo
-      </Button>
+      <Actions>
+        <Button
+          disabled={
+            blocked ||
+            pending ||
+            p.status !== "FEASIBLE" ||
+            !p.placements.length ||
+            !reason.trim()
+          }
+          onClick={() => apply(reason)}
+        >
+          Áp dụng thành dự thảo
+        </Button>
+      </Actions>
     </Card>
   );
 }

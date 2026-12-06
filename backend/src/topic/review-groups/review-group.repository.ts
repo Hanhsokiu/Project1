@@ -2,6 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { groupError } from "./review-group.errors";
+import {
+  cachedFacultyTermGrants,
+  type TermGrantCache,
+} from "./faculty-term-scope";
 
 const groupInclude = {
   members: true,
@@ -29,6 +33,7 @@ export type GroupPrincipal = Prisma.UserAccountGetPayload<{
 }>;
 
 export class ReviewGroupSession {
+  private readonly termGrantCache: TermGrantCache = new Map();
   constructor(private readonly tx: Prisma.TransactionClient) {}
   principal(id: string) {
     return this.tx.userAccount.findUnique({
@@ -36,11 +41,18 @@ export class ReviewGroupSession {
       include: principalInclude,
     });
   }
+  /**
+   * Faculty term scope: the stored grant rows, with every department as the
+   * default for a term the account has no row for. Read-only; see
+   * faculty-term-scope.ts.
+   */
   grants(userId: string, termId?: string) {
-    return this.tx.academicTermGrant.findMany({
-      where: { userId, termId },
-      include: { pr2bGrantDepartmentGrantId: true },
-    });
+    return cachedFacultyTermGrants(
+      this.tx,
+      this.termGrantCache,
+      userId,
+      termId,
+    );
   }
   async lockTerm(termId: string) {
     await this.tx

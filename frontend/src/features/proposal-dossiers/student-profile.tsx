@@ -1,10 +1,12 @@
-import { CheckCheck } from "lucide-react";
+import { CheckCheck, GraduationCap } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { DossierStudentProfileSchema } from "@doan/shared";
 import type { DossierStudentProfileInput, DossierView } from "@doan/shared";
 import { dossierApi } from "./api";
 import { getErrorMessage } from "../../shared/api/error-message";
+import { Button, Notice } from "../../shared/components/kit";
+import { DetailSection } from "../review-groups/workflow-detail";
 
 export function DossierStudentProfile({
   dossier,
@@ -49,15 +51,31 @@ export function DossierStudentProfile({
   });
   if (!profile) return null;
   const missing = dossier.readiness.includes("STUDENT_PROFILE_NOT_READY");
+  const error =
+    validation ||
+    (mutation.error
+      ? getErrorMessage(
+          mutation.error,
+          "Không thể xác nhận lớp/ngành. Hãy tải lại trạng thái hồ sơ và thử lại.",
+        )
+      : "");
   return (
-    <section
-      className="rg-panel space-y-4 p-5"
-      aria-label="Lớp/ngành phục vụ bản in"
+    <DetailSection
+      title="Lớp/ngành phục vụ bản in"
+      description={
+        !profile.canManage
+          ? "Thông tin do Khoa xác nhận để in trên đề cương."
+          : missing
+            ? "Bước bắt buộc: cần xác nhận trước khi chốt hồ sơ."
+            : "Đã xác nhận. Chỉ sửa nếu thông tin chưa đúng."
+      }
+      icon={<GraduationCap size={20} />}
+      tone={missing ? "warn" : "default"}
+      label="Lớp/ngành phục vụ bản in"
     >
-      <h2 className="font-semibold">Lớp/ngành phục vụ bản in</h2>
       {profile.canManage ? (
         <form
-          className="space-y-4"
+          className="wd-form"
           onSubmit={(event) => {
             event.preventDefault();
             setSuccess("");
@@ -82,16 +100,16 @@ export function DossierStudentProfile({
             mutation.mutate(parsed.data);
           }}
         >
-          <p className="text-sm text-slate-600">
+          <p className="wd-help">
             Khoa đối chiếu lớp và ngành đào tạo chính thức của sinh viên trước
             khi xác nhận. Thông tin này dùng cho bản in đề cương.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm">
-              Lớp
+          <div className="wd-form-grid">
+            <label className="wd-field">
+              <span className="wd-field-label">Lớp</span>
               <input
                 aria-label="Lớp phục vụ bản in"
-                className="mt-2 w-full rounded border p-2"
+                className="w-full rounded border p-2"
                 value={className}
                 required
                 maxLength={100}
@@ -103,11 +121,11 @@ export function DossierStudentProfile({
                 }}
               />
             </label>
-            <label className="text-sm">
-              Ngành đào tạo
+            <label className="wd-field">
+              <span className="wd-field-label">Ngành đào tạo</span>
               <input
                 aria-label="Ngành đào tạo phục vụ bản in"
-                className="mt-2 w-full rounded border p-2"
+                className="w-full rounded border p-2"
                 value={majorName}
                 required
                 maxLength={200}
@@ -122,24 +140,26 @@ export function DossierStudentProfile({
           </div>
           {((!profile.className && profile.suggestedClassName) ||
             (!profile.majorName && profile.suggestedMajorName)) && (
-            <p className="text-sm text-slate-500">
+            <p className="wd-help">
               Lớp/ngành được gợi ý từ hồ sơ sinh viên; cần đối chiếu trước khi
               xác nhận.
             </p>
           )}
-          <label className="flex items-start gap-2 text-sm">
+          <label className={`wd-confirm${confirmed ? " is-checked" : ""}`}>
             <input
               type="checkbox"
-              className="mt-1"
               checked={confirmed}
               disabled={mutation.isPending}
               onChange={(event) => setConfirmed(event.target.checked)}
             />
-            Tôi đã đối chiếu và xác nhận đúng lớp, ngành đào tạo của sinh viên.
+            <span>
+              Tôi đã đối chiếu và xác nhận đúng lớp, ngành đào tạo của sinh
+              viên.
+            </span>
           </label>
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50 action-with-icon"
+            className="action-with-icon"
             disabled={
               mutation.isPending ||
               !confirmed ||
@@ -151,34 +171,22 @@ export function DossierStudentProfile({
             {mutation.isPending
               ? "Đang xác nhận…"
               : "Xác nhận lớp/ngành cho bản in"}
-          </button>
+          </Button>
         </form>
       ) : (
-        <div className="space-y-2 text-sm">
+        <div className="wd-readlines">
           <p>Lớp: {profile.className || "Chưa được xác nhận"}</p>
           <p>Ngành đào tạo: {profile.majorName || "Chưa được xác nhận"}</p>
           {missing && (
-            <p role="status" className="text-amber-800">
+            <p role="status" className="wd-wait">
               Đang chờ Khoa xác nhận lớp/ngành phục vụ bản in trước khi chốt hồ
               sơ.
             </p>
           )}
         </div>
       )}
-      {(validation || mutation.error) && (
-        <p role="alert" className="text-red-700">
-          {validation ||
-            getErrorMessage(
-              mutation.error,
-              "Không thể xác nhận lớp/ngành. Hãy tải lại trạng thái hồ sơ và thử lại.",
-            )}
-        </p>
-      )}
-      {success && (
-        <p role="status" className="text-green-700">
-          {success}
-        </p>
-      )}
-    </section>
+      {error && <Notice tone="danger">{error}</Notice>}
+      {success && <Notice tone="success">{success}</Notice>}
+    </DetailSection>
   );
 }

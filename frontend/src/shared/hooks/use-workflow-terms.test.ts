@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   invalidateWorkflowTerms,
   preferredWorkflowTerm,
+  termListStatus,
   type WorkflowTerm,
 } from "./use-workflow-terms";
 
@@ -35,5 +36,18 @@ describe("workflow term synchronization", () => {
       expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(client.getQueryState(["unrelated"])?.isInvalidated).toBe(false);
     client.clear();
+  });
+});
+
+describe("term picker status", () => {
+  it("shows loading until the first answer arrives", () => {
+    expect(termListStatus({ data: undefined, isError: false })).toBe("loading");
+  });
+  it("tells an empty account scope apart from a failed request", () => {
+    expect(termListStatus({ data: [], isError: false })).toBe("empty");
+    expect(termListStatus({ data: undefined, isError: true })).toBe("error");
+  });
+  it("keeps using the previous list when only a background refresh fails", () => {
+    expect(termListStatus({ data: [{ id: "t" }], isError: true })).toBe("ready");
   });
 });

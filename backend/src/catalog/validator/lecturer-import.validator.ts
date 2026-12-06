@@ -1,11 +1,57 @@
+import { AcademicDegreeSchema, AcademicRankSchema, MAX_QUOTA } from "@doan/shared";
 import type { LecturerImportRow } from "../dto/catalog.dto";
+import { LecturerQuotaValidator } from "./lecturer-quota.validator";
 interface Context {
-  lecturers: { id: string; userId: string; lecturerCode: string }[];
+  lecturers: {
+    id: string;
+    userId: string;
+    lecturerCode: string;
+    maxStudents?: number;
+  }[];
   accounts: { id: string; username: string; email: string | null }[];
   departments: { code: string }[];
   areas: { name: string }[];
+  /** Danh mục chức danh; thiếu thì mọi chức danh trong tệp bị coi là không có. */
+  titles?: { name: string; abbreviation: string }[];
+  /** Số sinh viên đang hướng dẫn chính thức của từng giảng viên, theo mã hồ sơ. */
+  assigned?: Record<string, number>;
 }
+/** Bỏ dấu, chữ hoa và ký tự lạ để nhận cả "Thạc sĩ", "ThS" lẫn "MASTER". */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "");
+const DEGREE_ALIASES: Record<string, string> = {
+  master: "MASTER",
+  thacsi: "MASTER",
+  ths: "MASTER",
+  doctor: "DOCTOR",
+  tiensi: "DOCTOR",
+  ts: "DOCTOR",
+  phd: "DOCTOR",
+};
+const RANK_ALIASES: Record<string, string> = {
+  none: "NONE",
+  khong: "NONE",
+  khongco: "NONE",
+  associateprofessor: "ASSOCIATE_PROFESSOR",
+  phogiaosu: "ASSOCIATE_PROFESSOR",
+  pgs: "ASSOCIATE_PROFESSOR",
+  professor: "PROFESSOR",
+  giaosu: "PROFESSOR",
+  gs: "PROFESSOR",
+};
 export class LecturerImportValidator {
+  /** Giá trị lạ được giữ nguyên để validate() báo lỗi đúng chữ người dùng đã nhập. */
+  static degree(text: string) {
+    return DEGREE_ALIASES[fold(text)] ?? text;
+  }
+  static rank(text: string) {
+    return RANK_ALIASES[fold(text)] ?? text;
+  }
   static normalize(
     raw: Record<string, unknown>,
     rowNumber: number,
@@ -15,6 +61,9 @@ export class LecturerImportValidator {
     const text = (...keys: string[]) => String(value(...keys)).trim();
     const code = value("lecturerCode", "code", "Mã GV");
     const quota = text("maxStudents", "quota", "Chỉ tiêu");
+    const title = text("title", "Chức danh");
+    const degree = text("academicDegree", "Học vị");
+    const rank = text("academicRank", "Học hàm");
     return {
       rowNumber,
       action: "CREATE",
@@ -30,6 +79,9 @@ export class LecturerImportValidator {
           .map((s) => s.trim())
           .filter(Boolean),
         maxStudents: quota ? Number(quota) : null,
+        title: title || null,
+        academicDegree: degree ? LecturerImportValidator.degree(degree) : null,
+        academicRank: rank ? LecturerImportValidator.rank(rank) : null,
         email: text("email", "Email").toLowerCase() || null,
         phone: text("phone", "SĐT") || null,
       },
@@ -56,7 +108,7 @@ export class LecturerImportValidator {
         error(
           "lecturerCode",
           "CODE_MUST_BE_TEXT",
-          "Mã GV trong Excel phải là văn bản để giữ số 0 đầu",
+          "Mã GV đang ở dạng số nên có thể mất số 0 đầu. Trong Excel, hãy định dạng cột mã là Văn bản (Text) rồi nhập lại, hoặc dùng tệp mẫu",
         );
       if (
         input.filter((r) => r.values.lecturerCode === v.lecturerCode).length > 1
@@ -86,12 +138,48 @@ export class LecturerImportValidator {
         v.maxStudents === null ||
         !Number.isInteger(v.maxStudents) ||
         v.maxStudents < 0 ||
-        v.maxStudents > 100
+        v.maxStudents > MAX_QUOTA
       )
         error(
           "maxStudents",
           "QUOTA_INVALID",
-          "Chỉ tiêu phải là số nguyên từ 0 đến 100",
+          `Chỉ tiêu phải là số nguyên từ 0 đến ${MAX_QUOTA}`,
+        );
+      if (
+        v.title &&
+        !(context.titles ?? []).some(
+          (t) =>
+            t.name.trim().toLowerCase() === v.title!.trim().toLowerCase() ||
+            t.abbreviation.trim().toLowerCase() ===
+              v.title!.trim().toLowerCase(),
+        )
+      )
+        error(
+          "title",
+          "TITLE_NOT_FOUND",
+          "Chức danh không có trong danh mục chức danh",
+        );
+      if (
+        v.academicDegree &&
+        !(AcademicDegreeSchema.options as readonly string[]).includes(
+          v.academicDegree,
+        )
+      )
+        error(
+          "academicDegree",
+          "DEGREE_INVALID",
+          "Học vị phải là Thạc sĩ hoặc Tiến sĩ",
+        );
+      if (
+        v.academicRank &&
+        !(AcademicRankSchema.options as readonly string[]).includes(
+          v.academicRank,
+        )
+      )
+        error(
+          "academicRank",
+          "RANK_INVALID",
+          "Học hàm phải là Không có, Phó giáo sư hoặc Giáo sư",
         );
       if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email))
         error("email", "EMAIL_INVALID", "Email không hợp lệ");
@@ -105,6 +193,14 @@ export class LecturerImportValidator {
       if (existing) {
         row.action = "UPDATE";
         row.lecturerId = existing.id;
+        if (v.maxStudents !== null && Number.isInteger(v.maxStudents)) {
+          const quota = LecturerQuotaValidator.violation(
+            v.maxStudents,
+            existing.maxStudents,
+            context.assigned?.[existing.id] ?? 0,
+          );
+          if (quota) error("maxStudents", "QUOTA_BELOW_ASSIGNED", quota);
+        }
       }
       if (
         context.accounts.some(

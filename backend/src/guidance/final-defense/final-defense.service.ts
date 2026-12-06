@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { mapDefenseReads } from "../../defense/read-transaction";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { AdvisorConfirmationSchema, AdvisorSummarySchema } from "@doan/shared";
@@ -284,38 +285,47 @@ export class FinalDefenseService {
       const candidates = scope.length
         ? await s.candidateIds({ termId: query.termId, OR: scope })
         : [];
-      for (const p of candidates) {
-        try {
-          const a = await this.access(s, userId, p.id, u);
-          let status = "HIDDEN";
-          if (this.permitted(a, "defense-confirmation", "status-read")) {
-            const legacy = await s.legacyDecision(p.id);
-            status = legacy ? "LEGACY_UNVERIFIED" : "PENDING";
-            if (ready) {
-              const d = await s.finalDecision(p.id),
-                report = await s.report(p.id);
-              if (d?.reportVersionId) {
-                let current = false;
-                try {
-                  current =
-                    d.reportVersionId === report?.versions[0]?.id &&
-                    this.v.current(d.context, await this.context(s, a));
-                } catch (e) {
-                  if (!(e instanceof HttpException)) throw e;
+      // Mỗi hồ sơ được xét độc lập; chạy đồng thời trong giao dịch đọc để các truy vấn giống nhau được gộp.
+      const rows = await mapDefenseReads(
+        s.finalDb,
+        candidates,
+        async (p): Promise<FinalDefenseRow | null> => {
+          try {
+            const a = await this.access(s, userId, p.id, u);
+            let status = "HIDDEN";
+            if (this.permitted(a, "defense-confirmation", "status-read")) {
+              const legacy = await s.legacyDecision(p.id);
+              status = legacy ? "LEGACY_UNVERIFIED" : "PENDING";
+              if (ready) {
+                const [d, report] = await Promise.all([
+                  s.finalDecision(p.id),
+                  s.report(p.id),
+                ]);
+                if (d?.reportVersionId) {
+                  let current = false;
+                  try {
+                    current =
+                      d.reportVersionId === report?.versions[0]?.id &&
+                      this.v.current(d.context, await this.context(s, a));
+                  } catch (e) {
+                    if (!(e instanceof HttpException)) throw e;
+                  }
+                  status = current ? d.status : "STALE";
                 }
-                status = current ? d.status : "STALE";
               }
             }
+            return this.row(a, status);
+          } catch (e) {
+            if (
+              !(e instanceof HttpException) ||
+              ![404, 409].includes(e.getStatus())
+            )
+              throw e;
+            return null;
           }
-          items.push(this.row(a, status));
-        } catch (e) {
-          if (
-            !(e instanceof HttpException) ||
-            ![404, 409].includes(e.getStatus())
-          )
-            throw e;
-        }
-      }
+        },
+      );
+      for (const row of rows) if (row) items.push(row);
       items.sort((a, b) => a.studentCode.localeCompare(b.studentCode));
       return {
         items: items.slice(

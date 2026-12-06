@@ -12,13 +12,22 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Actions,
+  Anchored,
   Button,
   Card,
+  CheckOption,
+  DefensePage,
   Empty,
-  Field,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import { committeeApi as api } from "./api";
 import {
@@ -34,13 +43,18 @@ type Command =
   | { action: "assign"; body: CommitteeAssign }
   | { action: "unassign"; id: string; body: CommitteeUnassign }
   | { action: "finalize"; id: string; body: CommitteeFinalize };
+const TITLE = "Thành lập hội đồng bảo vệ";
+const DESCRIPTION =
+  "Lập hội đồng, phân sinh viên vào hội đồng và chốt. GVHD không được là thành viên của hội đồng có sinh viên mình hướng dẫn.";
 export function CommitteePage() {
   return AUTH_API ? (
     <CommitteeContent />
   ) : (
-    <Notice>
-      Quản lý hội đồng cần API và tài khoản Khoa của hệ thống nhóm.
-    </Notice>
+    <DefensePage step="committees" title={TITLE} description={DESCRIPTION}>
+      <Notice>
+        Quản lý hội đồng cần API và tài khoản Khoa của hệ thống nhóm.
+      </Notice>
+    </DefensePage>
   );
 }
 function CommitteeContent() {
@@ -54,7 +68,8 @@ function CommitteeContent() {
     page = Math.max(1, Number(params.get("page")) || 1);
   const [selected, setSelected] = useState<string[]>([]),
     [message, setMessage] = useState(""),
-    [proposal, setProposal] = useState<CommitteeAllocation | null>(null);
+    [proposal, setProposal] = useState<CommitteeAllocation | null>(null),
+    [creating, setCreating] = useState(false);
   const keys = useRef(new Map<string, string>()),
     generation = useRef("");
   generation.current = `${user?.id}:${termId}`;
@@ -148,36 +163,50 @@ function CommitteeContent() {
   const assign = (body: CommitteeAssign) =>
     mutation.mutate({ action: "assign", body });
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Thành lập hội đồng bảo vệ"
-        description="Cơ cấu hội đồng, phân sinh viên và chốt. GVHD không được là bất kỳ thành viên nào của hội đồng có sinh viên mình hướng dẫn."
-      />
-      {terms.isLoading && <Notice>Đang tải đợt…</Notice>}
-      {terms.error && <Notice>{eligibilityError(terms.error)}</Notice>}
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={termId}
-            disabled={mutation.isPending}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {terms.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Tìm mã/tên hội đồng">
+    <DefensePage
+      step="committees"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={termId}
+    >
+      <Guide>
+        <ol>
+          <li>Chọn đợt đồ án để xem các hội đồng hiện có.</li>
+          <li>
+            Bấm “Tạo hội đồng mới”, nhập mã, tên, bộ môn và thêm 3–5 giảng viên
+            rồi lưu dự thảo.
+          </li>
+          <li>
+            Ở phần “Phân sinh viên”, chọn hội đồng cho từng sinh viên đã đủ điều
+            kiện, hoặc bấm “Đề xuất phân cân bằng” để hệ thống gợi ý.
+          </li>
+          <li>
+            Mở hội đồng, kiểm tra không còn cảnh báo rồi bấm “Chốt hội đồng”.
+          </li>
+        </ol>
+      </Guide>
+      {terms.isLoading && <Loading text="Đang tải đợt…" />}
+      {terms.error && (
+        <Notice tone="danger">{eligibilityError(terms.error)}</Notice>
+      )}
+      <FilterPanel
+        description="Chọn đợt rồi tìm hội đồng theo mã, tên hoặc trạng thái."
+        badge={w ? `${filtered.length} hội đồng` : undefined}
+      >
+        <TermSelect
+          value={termId}
+          terms={terms.data}
+          disabled={mutation.isPending}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Tìm mã/tên hội đồng" grow>
           <input
             value={search}
             maxLength={200}
             onChange={(e) => update("search", e.target.value)}
           />
-        </Field>
-        <Field label="Trạng thái">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái">
           <select
             value={state}
             onChange={(e) => update("state", e.target.value)}
@@ -189,17 +218,22 @@ function CommitteeContent() {
               </option>
             ))}
           </select>
-        </Field>
-      </Card>
+        </ToolbarField>
+      </FilterPanel>
       {query.isLoading && termId && (
-        <Notice>Đang tải hội đồng và chứng cứ UC18…</Notice>
+        <Loading text="Đang tải hội đồng và hồ sơ đủ điều kiện (UC18)…" />
       )}
-      {query.error && <Notice>{eligibilityError(query.error)}</Notice>}
+      {query.error && (
+        <Notice tone="danger">{eligibilityError(query.error)}</Notice>
+      )}
       {w && (
         <>
           <CommitteeReasons values={w.blockers} />
           {w.policy && (
-            <Card title={`Chính sách hội đồng ${w.policy.version}`}>
+            <Card
+              title={`Chính sách hội đồng ${w.policy.version}`}
+              description="Các giới hạn đã được duyệt; hệ thống tự kiểm tra khi bạn lưu hoặc phân sinh viên."
+            >
               <p>{w.policy.reference}</p>
               <p>
                 Cơ cấu: {w.policy.chairCount} Chủ tịch,{" "}
@@ -219,92 +253,101 @@ function CommitteeContent() {
               </p>
             </Card>
           )}
-          <Card title="Danh sách hội đồng">
+          <ListPanel
+            title="Danh sách hội đồng"
+            description="Bấm “Xem hội đồng” để mở chi tiết, hoặc tạo hội đồng mới."
+            badge={`${filtered.length} hội đồng`}
+          >
             <CommitteeRows
               items={filtered.slice((page - 1) * 20, page * 20)}
+              selectedId={committeeId}
               select={(id) => update("committeeId", id)}
             />
-            <p>
-              {filtered.length} hội đồng · Trang {page}
-            </p>
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => {
+            <ListPager
+              page={page}
+              limit={20}
+              total={filtered.length}
+              noun="hội đồng"
+              onChange={(value) => {
                 const p = new URLSearchParams(params);
-                p.set("page", String(page - 1));
+                p.set("page", String(value));
                 setParams(p);
               }}
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page * 20 >= filtered.length}
-              onClick={() => {
-                const p = new URLSearchParams(params);
-                p.set("page", String(page + 1));
-                setParams(p);
-              }}
-            >
-              Sau
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => update("committeeId", "")}
-            >
-              Tạo hội đồng mới
-            </Button>
-          </Card>
+            />
+            <Actions>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCreating(true);
+                  update("committeeId", "");
+                }}
+              >
+                Tạo hội đồng mới
+              </Button>
+            </Actions>
+          </ListPanel>
           {committeeId && !current && (
-            <Notice>
+            <Notice tone="warning">
               Không tìm thấy hội đồng trong đợt/phạm vi hiện tại (404).
             </Notice>
           )}
           {current && (
-            <CommitteeDetail
-              committee={current}
-              pending={mutation.isPending}
-              finalize={(reason) =>
-                mutation.mutate({
-                  action: "finalize",
-                  id: current.id,
-                  body: {
-                    termId,
-                    rosterHash: w.rosterHash,
-                    expectedRevision: current.revision,
-                    reason,
-                  },
-                })
-              }
-              unassign={(id, revision, reason) =>
-                mutation.mutate({
-                  action: "unassign",
-                  id: current.id,
-                  body: {
-                    termId,
-                    rosterHash: w.rosterHash,
-                    expectedRevision: current.revision,
-                    termStudentId: id,
-                    expectedAssignmentRevision: revision,
-                    reason,
-                  },
-                })
-              }
-            />
+            <Anchored key={current.id}>
+              <CommitteeDetail
+                committee={current}
+                pending={mutation.isPending}
+                finalize={(reason) =>
+                  mutation.mutate({
+                    action: "finalize",
+                    id: current.id,
+                    body: {
+                      termId,
+                      rosterHash: w.rosterHash,
+                      expectedRevision: current.revision,
+                      reason,
+                    },
+                  })
+                }
+                unassign={(id, revision, reason) =>
+                  mutation.mutate({
+                    action: "unassign",
+                    id: current.id,
+                    body: {
+                      termId,
+                      rosterHash: w.rosterHash,
+                      expectedRevision: current.revision,
+                      termStudentId: id,
+                      expectedAssignmentRevision: revision,
+                      reason,
+                    },
+                  })
+                }
+              />
+            </Anchored>
           )}
-          {(!committeeId || current) && (
-            <CommitteeEditor
-              key={`${user?.id}:${termId}:${current?.id ?? "new"}:${current?.revision ?? 0}:${w.rosterHash}`}
-              workspace={w}
-              committee={current}
-              pending={mutation.isPending}
-              submit={(id, body) =>
-                mutation.mutate({ action: "save", id, body })
-              }
-            />
-          )}
-          <Card title="Phân sinh viên từ UC18">
+          {(!committeeId || current) &&
+            (() => {
+              const editor = (
+                <CommitteeEditor
+                  key={`${user?.id}:${termId}:${current?.id ?? "new"}:${current?.revision ?? 0}:${w.rosterHash}`}
+                  workspace={w}
+                  committee={current}
+                  pending={mutation.isPending}
+                  submit={(id, body) =>
+                    mutation.mutate({ action: "save", id, body })
+                  }
+                />
+              );
+              return creating && !committeeId ? (
+                <Anchored key="new">{editor}</Anchored>
+              ) : (
+                editor
+              );
+            })()}
+          <Card
+            title="Phân sinh viên từ UC18"
+            description="Chọn hội đồng cho từng sinh viên đã đủ điều kiện, hoặc để hệ thống đề xuất phương án cân bằng."
+          >
             <p>
               Chỉ hồ sơ Khoa đã chốt, còn hiệu lực mới được phân. Chuyển sinh
               viên giữa hai hội đồng chưa chốt cần xác nhận rõ.
@@ -312,7 +355,7 @@ function CommitteeContent() {
             {!w.candidates.length && (
               <Empty title="Không có hồ sơ UC18 trong phạm vi" />
             )}
-            <div className="space-y-4">
+            <div className="dfn-check-list">
               {w.candidates.map((c) => {
                 const allowed = w.committees.filter(
                   (h) =>
@@ -326,22 +369,22 @@ function CommitteeContent() {
                     !h.members.some((m) => m.lecturerId === c.advisorId),
                 );
                 return (
-                  <div key={c.termStudentId}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(c.termStudentId)}
-                        disabled={!c.eligibility || !!c.blockers.length}
-                        onChange={(e) =>
-                          setSelected((prev) =>
-                            e.target.checked
-                              ? [...prev, c.termStudentId]
-                              : prev.filter((id) => id !== c.termStudentId),
-                          )
-                        }
-                      />{" "}
-                      {c.studentCode} — {c.studentName} · {c.title}
-                    </label>
+                  <div key={c.termStudentId} className="dfn-candidate">
+                    <CheckOption
+                      checked={selected.includes(c.termStudentId)}
+                      disabled={!c.eligibility || !!c.blockers.length}
+                      onChange={(checked) =>
+                        setSelected((prev) =>
+                          checked
+                            ? [...prev, c.termStudentId]
+                            : prev.filter((id) => id !== c.termStudentId),
+                        )
+                      }
+                    >
+                      <strong>
+                        {c.studentCode} — {c.studentName} · {c.title}
+                      </strong>
+                    </CheckOption>
                     <p>
                       GVHD: {c.advisorName ?? "Chưa xác minh"}.{" "}
                       {c.eligibility
@@ -434,7 +477,7 @@ function CommitteeContent() {
                       </fieldset>
                     </form>
                     {!allowed.length && (
-                      <Notice>
+                      <Notice tone="warning">
                         Chưa có hội đồng đủ cơ cấu, tiêu chuẩn, tải và không
                         xung đột GVHD. Xem lý do ở chi tiết hội đồng.
                       </Notice>
@@ -443,20 +486,22 @@ function CommitteeContent() {
                 );
               })}
             </div>
-            <Button
-              variant="secondary"
-              disabled={
-                preview.isPending ||
-                !w.permissions.assign ||
-                !w.schemaReady ||
-                !w.policy
-              }
-              onClick={() => preview.mutate()}
-            >
-              {preview.isPending
-                ? "Đang tìm phương án…"
-                : "Đề xuất phân cân bằng"}
-            </Button>
+            <Actions>
+              <Button
+                variant="secondary"
+                disabled={
+                  preview.isPending ||
+                  !w.permissions.assign ||
+                  !w.schemaReady ||
+                  !w.policy
+                }
+                onClick={() => preview.mutate()}
+              >
+                {preview.isPending
+                  ? "Đang tìm phương án…"
+                  : "Đề xuất phân cân bằng"}
+              </Button>
+            </Actions>
             <p>
               Chọn hồ sơ để đề xuất lại; không chọn sẽ xét các hồ sơ chưa phân.
               Đề xuất không tự lưu.
@@ -480,9 +525,13 @@ function CommitteeContent() {
           )}
         </>
       )}
-      {preview.error && <Notice>{eligibilityError(preview.error)}</Notice>}
-      {mutation.error && <Notice>{eligibilityError(mutation.error)}</Notice>}
-      {message && <Notice>{message}</Notice>}
-    </div>
+      {preview.error && (
+        <Notice tone="danger">{eligibilityError(preview.error)}</Notice>
+      )}
+      {mutation.error && (
+        <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
+      )}
+      {message && <Notice tone="success">{message}</Notice>}
+    </DefensePage>
   );
 }

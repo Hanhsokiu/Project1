@@ -2,14 +2,10 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  FileCheck2,
-  Flag,
-  GraduationCap,
-  LockKeyhole,
-  ShieldCheck,
+  Award,
+  ClipboardList,
+  FileText,
+  Upload,
   Users,
 } from "lucide-react";
 import {
@@ -17,7 +13,6 @@ import {
   Button,
   Card,
   DataBoundary,
-  DataTable,
   Empty,
   PageHeader,
   Person,
@@ -26,388 +21,82 @@ import {
 } from "../../../shared/components/kit";
 import type { DemoDb, Role } from "../../../shared/data/types";
 import { useWorkspace } from "../../../shared/hooks/use-workspace";
+import { StageStepper, type Stage } from "../../../shared/components/stage-stepper";
+import { termDisplayLabel } from "../../../shared/data/term-selection";
 import { hasEligibleGpa } from "../../../shared/utils/gpa";
-import { auditActionLabel } from "../../../shared/utils/audit-action-label";
 import {
   dashboardData,
   type DashboardData,
 } from "../services/dashboard-service";
+import {
+  ChecklistCard,
+  NextDeadline,
+  NoticeCard,
+  RouteButton,
+  TodoCard,
+  todayVN,
+  type Todo,
+} from "./dashboard-parts";
+import {
+  AdminDashboard,
+  CommitteeDashboard,
+  FacultyDashboard,
+  LecturerDashboard,
+} from "./staff-dashboards";
 
-function RouteButton({
-  to,
-  children,
-  secondary = false,
-  onClick,
-}: {
-  to: string;
-  children: ReactNode;
-  light?: boolean;
-  secondary?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className={`btn ${secondary ? "btn-secondary" : "btn-primary"}`}
-    >
-      {children}
-      <ArrowRight size={16} />
-    </Link>
-  );
-}
-function DarkHero({
-  label,
-  title,
-  description,
-  children,
-  actions,
-}: {
-  label: string;
-  title: string;
-  description: string;
-  children?: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <section className="dashboard-overview">
-      <div className="space-y-5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="max-w-3xl">
-            <p className="eyebrow">{label}</p>
-            <h2 className="dashboard-overview-title">{title}</h2>
-            <p className="mt-2 text-xs leading-6 text-slate-500 max-w-2xl">
-              {description}
-            </p>
-          </div>
-          {actions && (
-            <div className="flex flex-wrap gap-3 shrink-0">{actions}</div>
-          )}
-        </div>
-        {children}
-      </div>
-    </section>
-  );
-}
-function DarkMetric({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: ReactNode;
-  sub?: string;
-}) {
-  return (
-    <div className="dashboard-metric">
-      <p className="text-xs text-slate-500">{label}</p>
-      <div className="flex items-baseline gap-2 mt-3">
-        <strong className="text-3xl font-semibold tracking-tight text-slate-800">
-          {value}
-        </strong>
-        {sub && <small className="text-slate-500">{sub}</small>}
-      </div>
-    </div>
-  );
-}
-function Milestones({ data }: { data: DashboardData }) {
-  const today = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-  return (
-    <Card title="Mốc thời gian" description={data.term.semester}>
-      <div className="space-y-5">
-        {data.phases.length ? (
-          data.phases.map((phase, i) => {
-            const state = phase.locked
-              ? "LOCKED"
-              : phase.end < today
-                ? "COMPLETED"
-                : phase.start <= today
-                  ? "IN_PROGRESS"
-                  : "PENDING";
-            return (
-              <div key={phase.id} className="flex gap-3 items-start">
-                <span
-                  className={`milestone-number ${state === "IN_PROGRESS" ? "active" : ""}`}
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap gap-2 items-center justify-between">
-                    <strong className="text-sm">{phase.name}</strong>
-                    <Badge value={state} />
-                  </div>
-                  <p className="muted text-xs mt-1">
-                    {date(phase.start)} – {date(phase.end)}
-                  </p>
-                </div>
-              </div>
-            );
-          })
-        ) : (
-          <Empty
-            title="Chưa thiết lập kế hoạch"
-            description="Các mốc đăng ký, phân công và đề cương sẽ xuất hiện sau khi Khoa cấu hình đợt."
-          />
-        )}
-      </div>
-    </Card>
-  );
-}
-function NextDeadline({ data }: { data: DashboardData }) {
-  const today = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-  const upcoming = data.phases
-    .filter((p) => !p.locked && p.end >= today)
-    .sort((a, b) => a.end.localeCompare(b.end));
-  return (
-    <Card title="Lịch công việc">
-      {upcoming.length ? (
-        <div className="space-y-3">
-          {upcoming.map((phase) => (
-            <div
-              key={phase.id}
-              className="deadline-item"
-            >
-              <CalendarDays
-                size={19}
-                className="text-primary shrink-0 mt-1"
-              />
-              <div>
-                <strong className="text-sm">{phase.name}</strong>
-                <p className="muted text-xs mt-1">
-                  Hạn hoàn thành {date(phase.end)}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="deadline-empty">
-          <CalendarDays size={27} className="mx-auto mb-3" />
-          <strong className="text-sm">Chưa có mốc sắp tới</strong>
-          <p className="muted text-xs leading-5 mt-2">
-            Lịch đăng ký, phân công và nộp đề cương được cập nhật theo kế hoạch
-            của đợt.
-          </p>
-        </div>
-      )}
-    </Card>
-  );
-}
-function Sidebar({ data }: { data: DashboardData }) {
-  return (
-    <aside className="space-y-6">
-      <Milestones data={data} />
-      <NextDeadline data={data} />
-    </aside>
-  );
-}
-function QuickLink({
-  title,
-  description,
-  to,
-  icon,
-}: {
-  title: string;
-  description: string;
-  to: string;
-  icon: ReactNode;
-}) {
-  return (
-    <Link
-      to={to}
-      className="quick-link"
-    >
-      <span className="quick-link-icon">
-        {icon}
-      </span>
-      <h3 className="font-semibold text-sm mt-4 flex justify-between gap-2">
-        {title}
-        <ArrowRight size={16} />
-      </h3>
-      <p className="muted text-xs mt-2 leading-5">{description}</p>
-    </Link>
-  );
-}
-
-function FacultyDashboard({ data }: { data: DashboardData }) {
-  const { term, students, assignments, topics, registrations } = data;
-  const submitted = registrations.filter(
-    (r) => r.status === "SUBMITTED",
-  ).length;
-  const published = term.assignmentPublished
-    ? assignments.filter((a) => a.published).length
-    : 0;
-  const proposals = topics.filter((t) => t.versions.length > 0).length;
-  const steps = [
-    {
-      title: "Tạo đợt, thiết lập kế hoạch và danh sách tham gia",
-      to: `/terms/${term.id}`,
-      done: term.status !== "DRAFT" && students.length > 0,
-      detail: `${students.length} sinh viên · ${term.lecturers.length} giảng viên · ${data.phases.length} giai đoạn`,
-    },
-    {
-      title: "Tiếp nhận hướng đồ án và nguyện vọng GVHD",
-      to: "/registration/assignment",
-      done: students.length > 0 && submitted >= students.length,
-      detail: `${submitted}/${students.length} sinh viên đã gửi đăng ký`,
-    },
-    {
-      title: "Phân công, công bố, thống nhất đề tài và đề cương",
-      to: "/registration/assignment",
-      done:
-        students.length > 0 &&
-        published >= students.length &&
-        topics.length >= students.length &&
-        topics.every((t) => t.advisorAgreed && t.versions.length > 0),
-      detail: `${published} phân công công bố · ${topics.filter((t) => t.advisorAgreed).length} đề tài thống nhất · ${proposals} đề cương có phiên bản`,
-    },
-  ];
-  const first = steps.findIndex((s) => !s.done);
-  return (
-    <>
-      <DarkHero
-        label={`ĐỢT ĐỒ ÁN HIỆN TẠI · ${term.code}`}
-        title={students.length ? term.name : "Bắt đầu quản lý đợt đồ án mới"}
-        description={
-          students.length
-            ? `${term.program} · ${term.semester}. Theo dõi kế hoạch đợt, đăng ký nguyện vọng, phân công và hồ sơ đề tài.`
-            : "Thiết lập kế hoạch, nạp danh sách sinh viên đủ điều kiện và chỉ tiêu giảng viên để đưa đợt đồ án vào vận hành."
-        }
-        actions={
-          <RouteButton
-            light
-            to={
-              students.length ? `/terms/${term.id}` : `/terms/${term.id}/roster`
-            }
-          >
-            {students.length ? "Chi tiết đợt đồ án" : "Chuẩn bị danh sách"}
-          </RouteButton>
-        }
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <DarkMetric label="Sinh viên tham gia" value={students.length} />
-          <DarkMetric label="Đăng ký đã gửi" value={submitted} />
-          <DarkMetric label="GVHD đã công bố" value={published} />
-          <DarkMetric label="Đề cương có phiên bản" value={proposals} />
-        </div>
-      </DarkHero>
-      <div className="grid xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-6 items-start">
-        <div className="space-y-6">
-          <section className="dashboard-action-panel">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <span className="dashboard-action-icon">
-                  <Flag size={20} />
-                </span>
-                <div>
-                  <p className="eyebrow">HÀNH ĐỘNG CẦN LÀM</p>
-                  <h2 className="font-semibold mt-1">
-                    {students.length
-                      ? "Điều hành đợt đồ án"
-                      : "Chuẩn bị trước đợt"}
-                  </h2>
-                </div>
-              </div>
-              <RouteButton to="/terms" secondary>
-                Tạo / chọn đợt
-              </RouteButton>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-3 mt-5">
-              {[
-                {
-                  title: "Kế hoạch",
-                  value: `${data.phases.length} giai đoạn`,
-                  to: `/terms/${term.id}/phases`,
-                },
-                {
-                  title: "Chỉ tiêu hướng dẫn",
-                  value: `${term.lecturers.reduce((s, l) => s + l.quota, 0)} sinh viên`,
-                  to: `/terms/${term.id}/roster`,
-                },
-                {
-                  title: "Tham số đợt",
-                  value: "Nguyện vọng · GPA · Phân công",
-                  to: `/terms/${term.id}/parameters`,
-                },
-              ].map((item) => (
-                <Link
-                  key={item.title}
-                  to={item.to}
-                  className="dashboard-action-card"
-                >
-                  <strong className="text-sm">{item.title}</strong>
-                  <p className="muted text-xs mt-1">{item.value}</p>
-                </Link>
-              ))}
-            </div>
-          </section>
-          <Card
-            title="Quy trình điều hành đợt"
-            description="Quản lý đăng ký, phân công hướng dẫn và hồ sơ đề tài của từng sinh viên"
-          >
-            <div className="space-y-3">
-              {steps.map((step, i) => (
-                <Link
-                  to={step.to}
-                  key={step.title}
-                  className={`dashboard-step ${i === first ? "dashboard-step-current" : ""} ${step.done ? "dashboard-step-done" : ""}`}
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span
-                      className={`dashboard-step-number ${step.done ? "done" : ""}`}
-                    >
-                      {step.done ? <Check size={15} /> : i + 1}
-                    </span>
-                    <div>
-                      <span className="text-sm font-semibold">
-                        {step.title}
-                      </span>
-                      <p className="text-xs muted mt-2 leading-5">
-                        {step.detail}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] muted shrink-0">
-                    {step.done
-                      ? "Hoàn tất"
-                      : i === first
-                        ? "Đang thực hiện"
-                        : "Theo kế hoạch"}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </Card>
-          <div className="grid sm:grid-cols-3 gap-4">
-            <QuickLink
-              title="Quản lý sinh viên"
-              description="Danh sách học vụ, liên hệ và điều kiện tham gia."
-              to="/catalog/students"
-              icon={<GraduationCap size={20} />}
-            />
-            <QuickLink
-              title="Quản lý giảng viên"
-              description="Hướng chuyên môn, danh sách tham gia và quota."
-              to="/catalog/lecturers"
-              icon={<Users size={20} />}
-            />
-            <QuickLink
-              title="Đề tài và đề cương"
-              description="Theo dõi hồ sơ cá nhân và biểu mẫu PDF."
-              to="/topic/overview"
-              icon={<FileCheck2 size={20} />}
-            />
-          </div>
-        </div>
-        <Sidebar data={data} />
-      </div>
-    </>
-  );
-}
+/** Mỗi giai đoạn của đồ án gắn với các mốc của đợt theo tên mốc (ưu tiên từ cuối về đầu). */
+const STUDENT_STAGES = [
+  {
+    key: "register",
+    title: "Đăng ký hướng & GVHD",
+    hint: "Chọn hướng đồ án, xếp thứ tự giảng viên và chờ Khoa phân công.",
+    match: /đăng ký|phân công/i,
+    to: "/registration",
+  },
+  {
+    key: "proposal",
+    title: "Đề tài & đề cương",
+    hint: "Thống nhất đề tài với giảng viên, soạn và nộp đề cương.",
+    match: /đề cương|đề tài|xét duyệt/i,
+    to: "/topic/my",
+  },
+  {
+    key: "guidance",
+    title: "Thực hiện & nộp báo cáo",
+    hint: "Làm theo nhiệm vụ giảng viên giao và nộp báo cáo hằng tuần.",
+    match: /hướng dẫn|báo cáo|nộp|thực hiện/i,
+    to: "/guidance/tasks",
+  },
+  {
+    key: "defense",
+    title: "Bảo vệ đồ án",
+    hint: "Xem lịch bảo vệ, hội đồng và các điều kiện được bảo vệ.",
+    match: /bảo vệ|hội đồng|phản biện/i,
+    to: "/defense/schedule",
+  },
+  {
+    key: "result",
+    title: "Công bố kết quả",
+    hint: "Xem điểm thành phần và điểm tổng kết sau khi Khoa công bố.",
+    match: /công bố|kết quả|điểm/i,
+    to: "/defense/results",
+  },
+] as const;
+type StudentStageKey = (typeof STUDENT_STAGES)[number]["key"];
+const STAGE_CLASSIFY_ORDER: StudentStageKey[] = [
+  "defense",
+  "result",
+  "guidance",
+  "proposal",
+  "register",
+];
+const STAGE_ICONS: Record<StudentStageKey, ReactNode> = {
+  register: <ClipboardList size={20} />,
+  proposal: <FileText size={20} />,
+  guidance: <Upload size={20} />,
+  defense: <Users size={20} />,
+  result: <Award size={20} />,
+};
 
 function StudentDashboard({ data, db }: { data: DashboardData; db: DemoDb }) {
   const { user } = useWorkspace();
@@ -417,25 +106,39 @@ function StudentDashboard({ data, db }: { data: DashboardData; db: DemoDb }) {
     assignment = data.assignments[0];
   const lecturer = db.lecturers.find((l) => l.id === assignment?.lecturerId);
   const submittedProposal = !!topic?.versions.length;
+  const directionCount = db.catalogs.filter(
+    (c) => c.kind === "direction" && c.active,
+  ).length;
+  const today = todayVN();
+  // Việc nhỏ của riêng sinh viên, dùng cho danh sách "Tiến độ của tôi" và "Việc cần làm".
   const steps = [
     {
-      title: "Hoàn tất hồ sơ",
+      key: "profile",
+      title: "Cập nhật email và số điện thoại",
       done: !!student?.email && !!student.phone,
       to: "/profile",
     },
     {
-      title: "Đăng ký hướng và NV",
+      key: "registration",
+      title: "Nộp đăng ký hướng và nguyện vọng",
       done: registration?.status === "SUBMITTED",
       to: "/registration",
     },
-    { title: "Kết quả GVHD", done: !!assignment, to: "/registration/result" },
     {
-      title: "Thống nhất đề tài",
+      key: "assignment",
+      title: "Nhận kết quả giảng viên hướng dẫn",
+      done: !!assignment,
+      to: "/registration/result",
+    },
+    {
+      key: "topic",
+      title: "Thống nhất đề tài với giảng viên",
       done: !!topic?.advisorAgreed,
       to: "/topic/my",
     },
     {
-      title: "Đề cương và PDF",
+      key: "proposal",
+      title: "Nộp đề cương",
       done: submittedProposal,
       to: "/topic/draft",
     },
@@ -447,125 +150,168 @@ function StudentDashboard({ data, db }: { data: DashboardData; db: DemoDb }) {
       student.gpa,
       data.term.parameters.passing_gpa_threshold ?? 2,
     );
-  const title = !data.students.length
-    ? "Chưa thuộc danh sách tham gia đợt"
+
+  // Giai đoạn chung của cả đồ án: làm xong việc của mình hoặc mốc của đợt đã kết thúc.
+  const classify = (name: string): StudentStageKey =>
+    STAGE_CLASSIFY_ORDER.find(
+      (key) => STUDENT_STAGES.find((stage) => stage.key === key)!.match.test(name),
+    ) ?? "register";
+  const phaseEnded = (key: StudentStageKey) => {
+    const phases = data.term.phases.filter((p) => classify(p.name) === key);
+    return phases.length > 0 && phases.every((p) => p.end < today);
+  };
+  const stageDone: Record<StudentStageKey, boolean> = {
+    register: !!assignment,
+    proposal: !!assignment && submittedProposal && !!topic?.advisorAgreed,
+    guidance: false,
+    defense: false,
+    result: false,
+  };
+  stageDone.guidance = stageDone.proposal && phaseEnded("guidance");
+  stageDone.defense = stageDone.guidance && phaseEnded("defense");
+  stageDone.result = stageDone.defense && !!data.term.resultsPublished;
+  const currentStage = STUDENT_STAGES.find((stage) => !stageDone[stage.key]);
+  const stages: Stage[] = STUDENT_STAGES.map((stage): Stage => ({
+    key: stage.key,
+    title: stage.title,
+    hint: stage.hint,
+    icon: STAGE_ICONS[stage.key],
+    to: stage.to,
+    state: stageDone[stage.key]
+      ? "done"
+      : stage.key === currentStage?.key
+        ? "current"
+        : "upcoming",
+  }));
+
+  const todo: Todo = !data.students.length
+    ? {
+        tag: "Cần liên hệ Khoa",
+        title: "Bạn chưa thuộc danh sách tham gia đợt này",
+        text: "Liên hệ Giáo vụ Khoa để được thêm vào danh sách đợt đồ án.",
+        to: "/profile",
+        cta: "Xem hồ sơ cá nhân",
+      }
     : !eligible
-      ? "Chưa đủ điều kiện học vụ"
-      : submittedProposal
-        ? "Đề cương đã có phiên bản được nộp"
-        : topic?.advisorAgreed
-          ? "Đã thống nhất đề tài với GVHD"
-          : assignment
-            ? "Đã được phân công GVHD"
-            : registration?.status === "SUBMITTED"
-              ? "Đã đăng ký · chờ phân công"
-              : "Chưa đăng ký";
-  const target =
-    !data.students.length || !eligible
-      ? "/profile"
-      : first?.to || "/topic/overview";
+      ? {
+          tag: "Cần xử lý",
+          title: "Hồ sơ của bạn chưa đủ điều kiện học vụ",
+          text: "Kiểm tra lại thông tin cá nhân hoặc liên hệ Giáo vụ Khoa để được hướng dẫn.",
+          to: "/profile",
+          cta: "Kiểm tra hồ sơ",
+        }
+      : first?.key === "profile"
+        ? {
+            tag: "Cần làm ngay",
+            title: "Cập nhật email và số điện thoại",
+            text: "Khoa và giảng viên dùng thông tin này để liên hệ với bạn. Bạn cần làm bước này trước khi đăng ký.",
+            to: "/profile",
+            cta: "Cập nhật hồ sơ",
+          }
+        : first?.key === "registration"
+          ? {
+              tag: registration ? "Đang lưu nháp" : "Cần làm ngay",
+              title: "Đăng ký hướng đồ án và giảng viên hướng dẫn",
+              text: registration
+                ? "Bạn đã lưu nháp nhưng chưa nộp. Hãy kiểm tra lại rồi bấm Nộp đăng ký."
+                : `Chọn 1 trong ${directionCount} hướng đồ án và sắp xếp tối đa 3 giảng viên theo thứ tự bạn mong muốn.`,
+              to: "/registration",
+              cta: registration ? "Tiếp tục đăng ký" : "Bắt đầu đăng ký",
+              deadline: `Hạn đăng ký: ${date(data.term.registrationEnd)}`,
+            }
+          : first?.key === "assignment"
+            ? {
+                tag: "Đang chờ Khoa",
+                tone: "info",
+                title: "Chờ Khoa công bố giảng viên hướng dẫn",
+                text: "Bạn đã nộp đăng ký. Kết quả sẽ hiện ở đây ngay sau khi Khoa công bố.",
+                to: "/registration/result",
+                cta: "Xem kết quả phân công",
+              }
+            : first?.key === "topic"
+              ? {
+                  tag: "Cần làm ngay",
+                  title: "Thống nhất đề tài với giảng viên hướng dẫn",
+                  text: "Liên hệ giảng viên và thống nhất một đề tài đồ án cá nhân.",
+                  to: "/topic/my",
+                  cta: "Mở đề tài của tôi",
+                }
+              : first?.key === "proposal"
+                ? {
+                    tag: "Cần làm ngay",
+                    title: "Soạn và nộp đề cương",
+                    text: "Điền mục tiêu, phạm vi, công nghệ và kế hoạch theo tuần. Có thể lưu nháp, nộp phiên bản rồi xuất PDF.",
+                    to: "/topic/draft",
+                    cta: "Soạn đề cương",
+                  }
+                : currentStage?.key === "defense"
+                  ? {
+                      tag: "Sắp tới",
+                      tone: "info",
+                      title: "Chuẩn bị bảo vệ đồ án",
+                      text: "Xem lịch bảo vệ, hội đồng và các điều kiện để được bảo vệ.",
+                      to: "/defense/schedule",
+                      cta: "Xem lịch bảo vệ",
+                    }
+                  : currentStage?.key === "result"
+                    ? {
+                        tag: "Sắp tới",
+                        tone: "info",
+                        title: "Chờ công bố kết quả",
+                        text: "Điểm thành phần và điểm tổng kết sẽ hiển thị sau khi Khoa công bố.",
+                        to: "/defense/results",
+                        cta: "Xem kết quả",
+                      }
+                    : currentStage
+                      ? {
+                          tag: "Thường xuyên",
+                          tone: "info",
+                          title: "Nộp báo cáo tuần cho giảng viên",
+                          text: "Xem nhiệm vụ giảng viên giao, nộp báo cáo đúng hạn và đọc nhận xét.",
+                          to: "/guidance/tasks",
+                          cta: "Mở nhiệm vụ & nộp báo cáo",
+                        }
+                      : {
+                          tag: "Hoàn thành",
+                          tone: "success",
+                          title: "Bạn đã hoàn thành các giai đoạn của đồ án",
+                          text: "Xem lại kết quả chính thức của bạn.",
+                          to: "/defense/results",
+                          cta: "Xem kết quả",
+                        };
+
+  const doneCount = steps.filter((s) => s.done).length;
+  const direction = db.catalogs.find((c) => c.id === registration?.directionId);
   return (
     <>
-      <DarkHero
-        label={`TRẠNG THÁI HỒ SƠ ĐỒ ÁN · ${steps.filter((s) => s.done).length}/5 MỐC`}
-        title={title}
-        description={
-          topic?.title ||
-          (registration
-            ? "Thông tin đăng ký được lưu theo đợt. Kết quả phân công chỉ hiển thị sau khi Khoa công bố."
-            : "Chọn một hướng đồ án và tối đa ba nguyện vọng giảng viên trong thời hạn mở cổng của Khoa.")
-        }
-        actions={
-          <RouteButton light to={target}>
-            {!data.students.length || !eligible
-              ? "Kiểm tra hồ sơ"
-              : !registration
-                ? "Bắt đầu đăng ký"
-                : first
-                  ? first.title
-                  : "Xem hồ sơ đề cương"}
-          </RouteButton>
-        }
-      >
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {steps.slice(1).map((step, i) => (
-            <div
-              key={step.title}
-              className="dashboard-overview-step"
-            >
-              <p className="text-[10px] uppercase font-semibold eyebrow">
-                Mốc {i + 1}
-              </p>
-              <p className="text-xs font-medium mt-2">{step.title}</p>
-              <p className="text-[10px] muted mt-2">
-                {step.done ? "Đã hoàn tất" : "Chờ thực hiện"}
-              </p>
-            </div>
-          ))}
-        </div>
-      </DarkHero>
-      <div className="grid xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-6 items-start">
-        <div className="space-y-6">
-          <section className="dashboard-action-panel">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <span className="dashboard-action-icon mb-3">
-                  <GraduationCap size={20} />
-                </span>
-                <p className="eyebrow">BƯỚC TIẾP THEO</p>
-                <h2 className="text-xl font-semibold mt-2">
-                  {first?.title || "Kiểm tra và xuất đề cương"}
-                </h2>
-                <p className="muted text-sm leading-6 mt-3 max-w-xl">
-                  {!registration
-                    ? `Hoàn tất email/số điện thoại, chọn 1 trong ${db.catalogs.filter((c) => c.kind === "direction" && c.active).length} hướng đang hoạt động và sắp xếp NV1, NV2, NV3.`
-                    : topic?.advisorAgreed
-                      ? "Nhập mục tiêu, phạm vi, công nghệ, kết quả dự kiến và kế hoạch theo tuần. Lưu nháp, nộp phiên bản và xuất biểu mẫu PDF."
-                      : "Theo dõi kết quả đăng ký, liên hệ GVHD sau khi Khoa công bố và trao đổi để thống nhất một đề tài cá nhân."}
-                </p>
-              </div>
-              <RouteButton to={target} secondary>
-                Mở hồ sơ
-              </RouteButton>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-3 mt-5">
-              <div className="dashboard-action-card text-xs">
-                <strong>Học vụ</strong>
-                <p className="muted mt-1">GPA {student?.gpa ?? "—"} / 4.0</p>
-              </div>
-              <div className="dashboard-action-card text-xs">
-                <strong>Hạn đăng ký</strong>
-                <p className="muted mt-1">{date(data.term.registrationEnd)}</p>
-              </div>
-              <div className="dashboard-action-card text-xs">
-                <strong>Thông tin liên hệ</strong>
-                <p className="muted mt-1">
-                  {student?.email && student.phone
-                    ? "Đã có email và điện thoại"
-                    : "Cần hoàn tất hồ sơ cá nhân"}
-                </p>
-              </div>
-            </div>
-          </section>
+      <StageStepper stages={stages} />
+      <div className="ux-dash-grid">
+        <div className="ux-dash-main">
+          <TodoCard todo={todo} />
+          <ChecklistCard
+            title="Tiến độ của tôi"
+            description={`Đã xong ${doneCount}/${steps.length} việc ở giai đoạn đăng ký và đề cương`}
+            items={steps}
+          />
           <div className="grid md:grid-cols-3 gap-4">
             <Card title="Giảng viên hướng dẫn">
               {lecturer ? (
                 <div className="space-y-3">
                   <Person name={lecturer.name} sub={lecturer.code} />
                   <a
-                    className="text-xs text-primary break-all block"
+                    className="text-sm text-primary break-all block"
                     href={`mailto:${lecturer.email}`}
                   >
                     {lecturer.email}
                   </a>
-                  <p className="muted text-xs">{lecturer.phone}</p>
+                  <p className="muted text-sm">{lecturer.phone}</p>
                 </div>
               ) : (
                 <div>
                   <p className="font-semibold text-sm">Chưa được phân công</p>
-                  <p className="muted text-xs mt-3 leading-5">
-                    Thông tin GVHD xuất hiện sau khi Khoa công bố quyết định
-                    phân công.
+                  <p className="muted text-sm mt-3 leading-6">
+                    Thông tin giảng viên sẽ hiện ra sau khi Khoa công bố phân
+                    công.
                   </p>
                 </div>
               )}
@@ -575,477 +321,79 @@ function StudentDashboard({ data, db }: { data: DashboardData; db: DemoDb }) {
                 <div>
                   <Badge value={topic.advisorAgreed ? "APPROVED" : "PENDING"}>
                     {topic.advisorAgreed
-                      ? "GVHD đã thống nhất"
-                      : "Chờ GVHD thống nhất"}
+                      ? "Giảng viên đã đồng ý"
+                      : "Chờ giảng viên đồng ý"}
                   </Badge>
                   <p className="font-semibold text-sm mt-3 leading-6">
                     {topic.title}
                   </p>
                   <Link
-                    className="text-xs text-primary block mt-3"
+                    className="text-sm text-primary block mt-3"
                     to="/topic/my"
                   >
-                    Chi tiết đề tài →
+                    Xem chi tiết đề tài →
                   </Link>
                 </div>
               ) : (
                 <p className="muted text-sm leading-6">
-                  Trao đổi với GVHD sau phân công để thống nhất đề tài cá nhân.
+                  Sau khi có giảng viên, bạn trao đổi để thống nhất đề tài.
                 </p>
               )}
             </Card>
-            <Card title="Hồ sơ đề cương">
-              <strong className="text-3xl">
-                {topic?.versions.length || 0}
-              </strong>
-              <p className="muted text-xs mt-2">phiên bản đã nộp</p>
+            <Card title="Đề cương">
+              <strong className="text-3xl">{topic?.versions.length || 0}</strong>
+              <p className="muted text-sm mt-2">phiên bản đã nộp</p>
               <div className="my-4">
                 <Badge value={submittedProposal ? "SUBMITTED" : "DRAFT"} />
               </div>
-              <Link to="/topic/draft" className="text-xs text-primary">
+              <Link to="/topic/draft" className="text-sm text-primary">
                 Soạn đề cương / xuất PDF →
               </Link>
             </Card>
           </div>
-          <Card
-            title="Lộ trình đăng ký và hồ sơ đề tài"
-            description="Theo dõi đăng ký, phân công hướng dẫn và đề cương trong đợt hiện tại"
-          >
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {steps.map((step, i) => (
-                <Link
-                  key={step.title}
-                  to={step.to}
-                  className={`student-step-card ${step.done ? "done" : ""}`}
-                >
-                  <span className="flex w-10 h-10 rounded-xl bg-white mx-auto items-center justify-center text-primary">
-                    {step.done ? (
-                      <CheckCircle2 size={21} />
-                    ) : (
-                      <span className="font-semibold">{i + 1}</span>
-                    )}
-                  </span>
-                  <strong className="text-xs block mt-3">{step.title}</strong>
-                  <p className="text-[10px] muted mt-2">
-                    {step.done ? "Hoàn tất" : "Chờ thực hiện"}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </Card>
         </div>
-        <Sidebar data={data} />
-      </div>
-    </>
-  );
-}
-
-function LecturerDashboard({ data, db }: { data: DashboardData; db: DemoDb }) {
-  const { setStudentId } = useWorkspace();
-  const department = db.catalogs.find(
-    (c) => c.id === data.lecturer?.departmentId,
-  );
-  const agreed = data.topics.filter((t) => t.advisorAgreed).length;
-  const submitted = data.topics.filter((t) => t.versions.length > 0).length;
-  return (
-    <>
-      <DarkHero
-        label={`TỔNG QUAN HƯỚNG DẪN ĐỒ ÁN · ${data.term.code}`}
-        actions={<RouteButton to="/topic/my">Xem đề tài sinh viên</RouteButton>}
-        title={
-          data.students.length
-            ? "Đồng hành cùng sinh viên xây dựng đề tài"
-            : "Sẵn sàng nhận phân công hướng dẫn"
-        }
-        description={
-          data.students.length
-            ? `${data.students.length} sinh viên đã có quyết định phân công. Trao đổi thông tin liên hệ, thống nhất đề tài và kiểm tra hồ sơ đề cương.`
-            : "Khoa chưa công bố sinh viên được giao cho bạn trong đợt này. Danh sách sẽ được cập nhật sau khi chốt và công bố phân công."
-        }
-      >
-        <div className="grid sm:grid-cols-3 gap-3">
-          <DarkMetric
-            label="Sinh viên được giao"
-            value={data.students.length}
-            sub={`/ ${data.quota} chỉ tiêu`}
-          />
-          <DarkMetric label="Đề tài đã thống nhất" value={agreed} />
-          <DarkMetric label="Đề cương có phiên bản" value={submitted} />
-        </div>
-        <div className="dashboard-overview-step text-xs flex flex-wrap justify-between gap-3">
-          <span>
-            Chỉ tiêu trong đợt: {data.students.length}/{data.quota} sinh viên
-          </span>
-          <span className="text-primary">
-            {data.term.assignmentPublished
-              ? "Khoa đã công bố kết quả phân công"
-              : "Chờ Khoa chốt và công bố phân công"}
-          </span>
-        </div>
-      </DarkHero>
-      <div className="grid xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-6 items-start">
-        <div className="space-y-6">
-          <Card
-            title="Sinh viên hướng dẫn"
-            description="Chỉ hiển thị sinh viên trong phân công đã công bố"
-            action={<Badge>{data.students.length} sinh viên</Badge>}
-          >
-            <DataTable
-              rows={data.students}
-              searchText={(s) => `${s.code} ${s.name}`}
-              emptyTitle="Chưa có sinh viên được phân công"
-              columns={[
-                {
-                  key: "student",
-                  title: "Sinh viên",
-                  render: (s) => <Person name={s.name} sub={s.code} />,
-                },
-                {
-                  key: "contact",
-                  title: "Liên hệ",
-                  render: (s) => (
-                    <div className="text-xs space-y-1">
-                      <a className="text-primary" href={`mailto:${s.email}`}>
-                        {s.email}
-                      </a>
-                      <p>{s.phone}</p>
-                    </div>
-                  ),
-                },
-                {
-                  key: "topic",
-                  title: "Đề tài",
-                  render: (s) => {
-                    const t = data.topics.find((t) => t.studentId === s.id);
-                    return (
-                      <div>
-                        <p className="text-sm max-w-xs line-clamp-2">
-                          {t?.title || "Chưa có đề tài"}
-                        </p>
-                        <div className="mt-1">
-                          <Badge
-                            value={t?.advisorAgreed ? "APPROVED" : "PENDING"}
-                          >
-                            {t?.advisorAgreed
-                              ? "Đã thống nhất"
-                              : "Chờ trao đổi"}
-                          </Badge>
-                        </div>
-                      </div>
-                    );
-                  },
-                },
-                {
-                  key: "action",
-                  title: "Thao tác",
-                  render: (s) => (
-                    <RouteButton
-                      to="/topic/my"
-                      secondary
-                      onClick={() => setStudentId(s.id)}
-                    >
-                      Mở đề tài
-                    </RouteButton>
-                  ),
-                },
-              ]}
-            />
-          </Card>
-          <Card title="Thông tin chuyên môn và hướng nghiên cứu">
-            <div className="info-panel p-4 grid sm:grid-cols-2 gap-4">
+        <div className="ux-dash-side">
+          <Card title="Thông tin đợt đồ án">
+            <dl className="ux-facts">
               <div>
-                <p className="eyebrow">GIẢNG VIÊN HƯỚNG DẪN</p>
-                <strong className="block mt-2">
-                  {data.lecturer?.name || "Chưa có hồ sơ giảng viên"}
-                </strong>
-                <p className="muted text-xs mt-2">{data.lecturer?.code}</p>
+                <dt>Đợt</dt>
+                <dd>{termDisplayLabel(data.term)}</dd>
               </div>
               <div>
-                <p className="eyebrow">BỘ MÔN PHỤ TRÁCH</p>
-                <strong className="block mt-2">
-                  {department?.name || "Chưa cập nhật"}
-                </strong>
-                <p className="muted text-xs mt-2">
-                  Quota đợt: {data.quota} sinh viên
-                </p>
+                <dt>Học kỳ</dt>
+                <dd>{data.term.semester}</dd>
               </div>
-            </div>
-            <div className="flex flex-wrap gap-2 mt-4">
-              {data.lecturer?.directionIds.map((id) => (
-                <Badge key={id}>
-                  {db.catalogs.find((c) => c.id === id)?.name || id}
-                </Badge>
-              ))}
-            </div>
-            <div className="mt-5">
-              <RouteButton to="/catalog/lecturers" secondary>
-                Xem hồ sơ giảng viên
-              </RouteButton>
-            </div>
-          </Card>
-          <div className="grid md:grid-cols-2 gap-6">
-            <Card
-              title="Đề tài chờ thống nhất"
-              action={
-                <Badge>
-                  {data.topics.filter((t) => !t.advisorAgreed).length}
-                </Badge>
-              }
-            >
-              {data.topics.some((t) => !t.advisorAgreed) ? (
-                <div className="space-y-3">
-                  {data.topics
-                    .filter((t) => !t.advisorAgreed)
-                    .map((topic) => (
-                      <Link
-                        to="/topic/my"
-                        onClick={() => setStudentId(topic.studentId)}
-                        key={topic.id}
-                        className="dashboard-list-item"
-                      >
-                        <strong className="text-sm">
-                          {
-                            db.students.find((s) => s.id === topic.studentId)
-                              ?.name
-                          }
-                        </strong>
-                        <p className="muted text-xs mt-2">{topic.title}</p>
-                      </Link>
-                    ))}
-                </div>
-              ) : (
-                <Empty
-                  title="Không có đề tài đang chờ"
-                  description="Đề tài cần trao đổi sẽ hiển thị khi sinh viên cập nhật sau phân công."
-                />
-              )}
-            </Card>
-            <Card title="Hồ sơ đề cương">
-              <div className="space-y-3">
-                <div className="dashboard-stat-row">
-                  <span>Đã có phiên bản nộp</span>
-                  <strong className="text-primary">{submitted}</strong>
-                </div>
-                <div className="dashboard-stat-row">
-                  <span>Chưa nộp phiên bản</span>
-                  <strong className="text-primary">
-                    {Math.max(0, data.students.length - submitted)}
-                  </strong>
-                </div>
-                <RouteButton to="/topic/overview" secondary>
-                  Xem hồ sơ và PDF
-                </RouteButton>
+              <div>
+                <dt>Thời gian đăng ký</dt>
+                <dd>
+                  {date(data.term.registrationStart)} –{" "}
+                  {date(data.term.registrationEnd)}
+                </dd>
               </div>
-            </Card>
-          </div>
-        </div>
-        <Sidebar data={data} />
-      </div>
-    </>
-  );
-}
-
-function AdminDashboard({ db }: { db: DemoDb }) {
-  return (
-    <>
-      <DarkHero
-        label="QUẢN TRỊ HỆ THỐNG · GPMS UTC"
-        title="Không gian quản trị hệ thống"
-        description="Quản lý tài khoản, vai trò và quyền truy cập; theo dõi hoạt động trên hệ thống đồ án tốt nghiệp."
-        actions={
-          <RouteButton light to="/admin/accounts">
-            Quản lý tài khoản
-          </RouteButton>
-        }
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <DarkMetric label="Tổng tài khoản" value={db.accounts.length} />
-          <DarkMetric
-            label="Tài khoản bị khóa"
-            value={db.accounts.filter((a) => a.locked).length}
-          />
-          <DarkMetric
-            label="Cần đổi mật khẩu"
-            value={db.accounts.filter((a) => a.mustChangePassword).length}
-          />
-          <DarkMetric label="Bản ghi hoạt động" value={db.audits.length} />
-        </div>
-      </DarkHero>
-      <div className="grid lg:grid-cols-3 gap-4 mb-6">
-        <QuickLink
-          title="Tài khoản và đăng nhập"
-          description="Tạo tài khoản, khóa/mở và đặt lại mật khẩu."
-          to="/admin/accounts"
-          icon={<Users size={20} />}
-        />
-        <QuickLink
-          title="Vai trò và quyền"
-          description="Kiểm tra quyền của năm vai trò trong hệ thống."
-          to="/admin/roles"
-          icon={<ShieldCheck size={20} />}
-        />
-        <QuickLink
-          title="Nhật ký hoạt động"
-          description="Tra cứu người thực hiện, thao tác và thời gian."
-          to="/admin/audit-logs"
-          icon={<LockKeyhole size={20} />}
-        />
-      </div>
-      <div className="space-y-6">
-        <Card title="Hoạt động gần đây">
-          <DataTable
-            rows={db.audits.slice(0, 20).map((entry) => ({
-              ...entry,
-              action: auditActionLabel(entry.action),
-            }))}
-            searchText={(a) => `${a.actor} ${a.action} ${a.detail}`}
-            columns={[
-              {
-                key: "at",
-                title: "Thời gian",
-                render: (a) =>
-                  new Date(a.at).toLocaleString("vi-VN", {
-                    timeZone: "Asia/Ho_Chi_Minh",
-                  }),
-              },
-              {
-                key: "actor",
-                title: "Người thực hiện",
-                render: (a) => a.actor,
-              },
-              {
-                key: "action",
-                title: "Thao tác",
-                render: (a) => <strong>{a.action}</strong>,
-              },
-              {
-                key: "detail",
-                title: "Nội dung",
-                render: (a) => <p className="max-w-sm text-sm">{a.detail}</p>,
-              },
-            ]}
-          />
-        </Card>
-      </div>
-    </>
-  );
-}
-
-function CommitteeDashboard({
-  db,
-  withHeader = true,
-}: {
-  db: DemoDb;
-  withHeader?: boolean;
-}) {
-  const { user, termId } = useWorkspace();
-  const committees = db.committees.filter(
-    (c) =>
-      c.termId === termId &&
-      c.members.some((member) => member.lecturerId === user.lecturerId),
-  );
-  const sessions = db.defenses.filter(
-    (d) =>
-      d.termId === termId &&
-      d.schedulePublished !== false &&
-      committees.some((c) => c.id === d.committeeId),
-  );
-  const notifications = db.notifications.filter((n) => n.userId === user.id);
-  return (
-    <>
-      {withHeader && (
-        <PageHeader
-          title="Không gian hội đồng"
-          description="Theo dõi lịch bảo vệ đã công bố và thông báo dành cho bạn."
-          actions={
-            <Link className="btn btn-primary" to="/notifications">
-              Xem thông báo
-              <ArrowRight size={16} />
+              <div>
+                <dt>Hướng đồ án</dt>
+                <dd>{direction?.name || "Bạn chưa chọn"}</dd>
+              </div>
+              <div>
+                <dt>Học vụ</dt>
+                <dd>GPA {student?.gpa ?? "—"} / 4.0</dd>
+              </div>
+            </dl>
+            <Link className="ux-more-link" to="/registration">
+              Xem chi tiết đăng ký <ArrowRight size={14} aria-hidden="true" />
             </Link>
-          }
-        />
-      )}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Card
-            title="Lịch bảo vệ của bạn"
-            description="Chỉ hiển thị lịch đã công bố trong các hội đồng bạn tham gia."
-          >
-            {sessions.length ? (
-              <DataTable
-                rows={sessions}
-                label="Lịch bảo vệ của hội đồng"
-                searchText={(d) =>
-                  `${d.date} ${d.room} ${db.students.find((s) => s.id === d.studentId)?.name || ""}`
-                }
-                columns={[
-                  {
-                    key: "time",
-                    title: "Thời gian",
-                    sortValue: (d) => `${d.date} ${d.start}`,
-                    render: (d) => (
-                      <>
-                        <strong>{date(d.date)}</strong>
-                        <p>
-                          {d.start} – {d.end}
-                        </p>
-                      </>
-                    ),
-                  },
-                  {
-                    key: "student",
-                    title: "Sinh viên",
-                    render: (d) =>
-                      db.students.find((s) => s.id === d.studentId)?.name ||
-                      "Hồ sơ theo phân công",
-                  },
-                  {
-                    key: "committee",
-                    title: "Hội đồng / Phòng",
-                    render: (d) => (
-                      <>
-                        <strong>
-                          {committees.find((c) => c.id === d.committeeId)?.name}
-                        </strong>
-                        <p>{d.room || "Chưa có phòng"}</p>
-                      </>
-                    ),
-                  },
-                ]}
-              />
-            ) : (
-              <Empty
-                title="Chưa có lịch bảo vệ được công bố"
-                description="Lịch và hồ sơ sẽ xuất hiện khi Khoa công bố phân công hội đồng. Bạn có thể kiểm tra thông báo để theo dõi cập nhật."
-              />
-            )}
           </Card>
+          <NoticeCard
+            notifications={data.notifications}
+            emptyText="Chưa có thông báo. Khi Khoa hoặc giảng viên gửi tin, bạn sẽ thấy ở đây."
+          />
+          <NextDeadline data={data} />
         </div>
-        <Card title="Thông báo mới">
-          {notifications.length ? (
-            <div className="space-y-4">
-              {notifications.slice(0, 5).map((n) => (
-                <Link
-                  className="notification-item"
-                  to="/notifications"
-                  key={n.id}
-                >
-                  <strong className="text-xs">{n.title}</strong>
-                  <p className="muted text-xs mt-2 line-clamp-3">{n.content}</p>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Empty
-              title="Chưa có thông báo"
-              description="Các cập nhật dành cho hội đồng sẽ xuất hiện tại đây."
-            />
-          )}
-        </Card>
       </div>
     </>
   );
 }
+
 export function DashboardContent({ db }: { db: DemoDb }) {
   const { user, termId } = useWorkspace();
   const availableRoles = user.roles;
@@ -1098,17 +446,18 @@ export function DashboardContent({ db }: { db: DemoDb }) {
             ? `${student?.code || user.username} · ${student?.className || "Hồ sơ sinh viên"} · ${data.term.program}`
             : role === "LECTURER"
               ? `${lecturer?.code || user.username} · ${db.catalogs.find((c) => c.id === lecturer?.departmentId)?.name || "Khoa Công nghệ Thông tin"}`
-              : "Tổng quan công tác quản lý đợt, đăng ký và hồ sơ đề tài"
+              : role === "ADMIN"
+                ? "Quản lý tài khoản, vai trò và theo dõi hoạt động của hệ thống"
+                : role === "COMMITTEE"
+                  ? "Theo dõi lịch bảo vệ và thông báo dành cho thành viên hội đồng"
+                  : "Tổng quan công tác quản lý đợt, đăng ký và hồ sơ đề tài"
         }
         actions={
           role === "COMMITTEE" ? (
-            <Link className="btn btn-primary" to="/notifications">
-              Xem thông báo
-              <ArrowRight size={16} />
-            </Link>
-          ) : (
+            <RouteButton to="/notifications">Xem thông báo</RouteButton>
+          ) : role === "STUDENT" ? (
             <Badge value={data.term.status} />
-          )
+          ) : undefined
         }
       />
       {availableRoles.length > 1 && (

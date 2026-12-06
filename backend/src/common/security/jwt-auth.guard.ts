@@ -11,6 +11,7 @@ import { UserAccountRepository } from "../../auth/repository/user-account.reposi
 import { accountDto } from "../../auth/mapper/account.mapper";
 import { IS_PUBLIC_KEY } from "./public.decorator";
 import { ALLOW_PASSWORD_CHANGE } from "./allow-password-change.decorator";
+import { rememberRequestPermissions } from "./request-permissions";
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -69,12 +70,15 @@ export class JwtAuthGuard implements CanActivate {
             "Bạn phải đổi mật khẩu lần đầu trước khi sử dụng chức năng nghiệp vụ",
         },
       });
+    const account = accountDto(user);
     req.user = {
-      ...accountDto(user),
+      ...account,
       sub: user.id,
       userId: user.id,
       sid: session.id,
     };
+    // Quyền vừa đọc từ database ở trên; PermissionsGuard dùng lại trong cùng yêu cầu.
+    rememberRequestPermissions(req, account.permissions);
     return true;
   }
 }

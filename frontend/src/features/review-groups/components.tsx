@@ -9,20 +9,25 @@ export function GroupState({
   loading,
   error,
   empty,
+  emptyView,
   children,
 }: {
   loading?: boolean;
   error?: string;
   empty?: boolean;
+  /** Nội dung riêng khi danh sách trống (nếu không truyền thì dùng khung mặc định). */
+  emptyView?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   if (loading)
     return (
-      <div
-        role="status"
-        className="rounded-lg border bg-white p-8 text-slate-500"
-      >
-        Đang tải nhóm duyệt…
+      <div role="status" aria-busy="true" className="wf-loading">
+        <p>Đang tải nhóm duyệt…</p>
+        <div className="wf-skeleton" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
       </div>
     );
   if (error)
@@ -35,7 +40,9 @@ export function GroupState({
       </div>
     );
   if (empty)
-    return (
+    return emptyView ? (
+      <>{emptyView}</>
+    ) : (
       <div className="rounded-lg border bg-white px-6 py-12 text-center">
         <h2 className="font-semibold">Chưa có nhóm duyệt</h2>
         <p className="mt-2 text-sm text-slate-500">

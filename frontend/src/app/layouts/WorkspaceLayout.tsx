@@ -22,6 +22,7 @@ import {
   Activity,
   Bell,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   FileText,
@@ -31,6 +32,7 @@ import {
   LogOut,
   Menu,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sparkles,
   Users,
@@ -56,7 +58,16 @@ import {
   Confirm,
   labels,
 } from "../../shared/components/kit";
-import { currentUser, resetDemo } from "../../shared/data/store";
+import {
+  currentUser,
+  resetDemo,
+  getWorkspaceSelection,
+} from "../../shared/data/store";
+import {
+  snapshotScopeForPath,
+  type SnapshotScope,
+} from "../../shared/data/snapshot-scope";
+import { SnapshotContext } from "../../shared/hooks/snapshot-context";
 import {
   WorkspaceProvider,
   WorkspaceSnapshotProvider,
@@ -64,21 +75,87 @@ import {
 } from "../../shared/hooks/use-workspace";
 import { authService } from "../../features/auth/services/auth-service";
 import type { DemoDb } from "../../shared/data/types";
-import { termLabel } from "../../shared/data/term-selection";
+import { termDisplayLabel } from "../../shared/data/term-selection";
+import type { TermListStatus } from "../../shared/hooks/use-workflow-terms";
 import "./utc-registration-shell.css";
-export default function WorkspaceLayout({
+import { prefetchRoute } from "../router/route-prefetch";
+/** Chữ trong ô "Đợt đồ án" khi chưa có danh sách để chọn (thay cho một dòng mẫu chung cho mọi trường hợp). */
+const TERM_LIST_PLACEHOLDERS = {
+  loading: "Đang tải danh sách đợt…",
+  empty: "Chưa có đợt nào",
+  error: "Lỗi tải danh sách đợt",
+} as const;
+const TERM_LIST_HINTS = {
+  loading: "Đang tải danh sách đợt trong phạm vi tài khoản của bạn.",
+  empty: "Chưa có đợt nào trong phạm vi tài khoản của bạn.",
+  error: "Không tải được danh sách đợt trong phạm vi tài khoản.",
+} as const;
+/** Tên nhóm menu: sinh viên giữ tên nhóm gốc (như thiết kế mẫu), cán bộ đi theo công việc. */
+const STUDENT_GROUP_LABELS: Record<string, string> = {
+  "Không gian làm việc": "Tổng quan",
+  "Báo cáo & biểu mẫu": "Biểu mẫu",
+};
+const STAFF_GROUP_LABELS: Record<string, string> = {
+  "Không gian làm việc": "Trang chủ",
+  "Danh mục & kế hoạch": "Chuẩn bị đợt đồ án",
+  "Đăng ký & đề cương": "Đăng ký & phân công",
+  "Đề cương & xét duyệt": "Đề cương & xét duyệt",
+  "Hướng dẫn đồ án": "Hướng dẫn & báo cáo tuần",
+  "Xét điều kiện & bảo vệ": "Bảo vệ & chấm điểm",
+};
+/** Bỏ dấu tiếng Việt để gõ "dang ky" vẫn ra "Đăng ký". */
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
+}
+export default function WorkspaceLayout(props: {
+  children?: ReactNode;
+  data?: DemoDb;
+  selectionReady?: boolean;
+  /** Chỉ các trang tự nạp danh sách đợt (xét duyệt, hướng dẫn) truyền vào để ô đợt báo đúng tình trạng. */
+  termStatus?: TermListStatus;
+}) {
+  const location = useLocation();
+  const scope = AUTH_API
+    ? snapshotScopeForPath(location.pathname, location.search)
+    : "full";
+  const route = location.pathname + location.search;
+  // Saving the initially selected term must not start a second cold snapshot.
+  // Actual term changes navigate through termDestination and update this route.
+  const saved = useRef({ route, termId: getWorkspaceSelection().termId });
+  if (saved.current.route !== route)
+    saved.current = { route, termId: getWorkspaceSelection().termId };
+  const termId =
+    /^\/terms\/([^/]+)/.exec(location.pathname)?.[1] ||
+    new URLSearchParams(location.search).get("termId") ||
+    undefined;
+  return (
+    <SnapshotContext.Provider
+      value={{ scope, termId, savedTermId: saved.current.termId }}
+    >
+      <WorkspaceContent {...props} scope={scope} />
+    </SnapshotContext.Provider>
+  );
+}
+function WorkspaceContent({
   children,
   data,
   selectionReady = true,
+  scope,
+  termStatus,
 }: {
   children?: ReactNode;
   data?: DemoDb;
   selectionReady?: boolean;
+  scope: SnapshotScope;
+  termStatus?: TermListStatus;
 }) {
   const location = useLocation();
   const apiUser = useApiSession();
-  const scope = AUTH_API && matchPath({ path: "/catalog/students", end: true }, location.pathname)
-    ? "student-directory" : "full";
   if (AUTH_API && !apiUser)
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   if (data) {
@@ -86,7 +163,7 @@ export default function WorkspaceLayout({
       return <Navigate to="/change-password" replace />;
     return (
       <WorkspaceSnapshotProvider db={data} selectionReady={selectionReady}>
-        <Shell>{children}</Shell>
+        <Shell termStatus={termStatus}>{children}</Shell>
       </WorkspaceSnapshotProvider>
     );
   }
@@ -117,7 +194,13 @@ export default function WorkspaceLayout({
     </DataBoundary>
   );
 }
-function Shell({ children }: { children?: ReactNode }) {
+function Shell({
+  children,
+  termStatus,
+}: {
+  children?: ReactNode;
+  termStatus?: TermListStatus;
+}) {
   const { db, user, termId, setTermId } = useWorkspace();
   const location = useLocation();
   const navigate = useNavigate();
@@ -131,6 +214,10 @@ function Shell({ children }: { children?: ReactNode }) {
     }
   });
   const [reset, setReset] = useState(false);
+  const [navQuery, setNavQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
     {},
   );
@@ -149,6 +236,23 @@ function Shell({ children }: { children?: ReactNode }) {
       /* Browser storage may be unavailable. */
     }
   }, [collapsed]);
+  useEffect(() => {
+    // Ctrl/⌘ + K nhảy tới ô tìm kiếm chức năng (chỉ khi thanh bên hiện cố định, không đè lên hộp thoại).
+    const onShortcut = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k")
+        return;
+      if (!window.matchMedia("(min-width: 1024px)").matches) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      if (collapsedRef.current) setCollapsed(false);
+      requestAnimationFrame(() => {
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      });
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
   useEffect(() => {
     setMobile(false);
     const toggle = menuButtonRef.current;
@@ -207,13 +311,72 @@ function Shell({ children }: { children?: ReactNode }) {
     return () => desktop.removeEventListener("change", onResize);
   }, [mobile]);
   const routes = navigationRoutes(user, AUTH_API);
-  const groups = [...new Set(routes.map((r) => r.group))];
   const active = routeManifest.find((r) =>
     matchPath({ path: r.path, end: true }, location.pathname),
   );
-  const workflowPage =
+  // Giữ hành vi gốc: trang quy trình thu gọn các nhóm khác, còn lại mở hết để người mới thấy trọn các bước.
+  const compactMenu =
     location.pathname.startsWith("/guidance/") ||
     /^\/topic\/(review|proposal|dossier)/.test(location.pathname);
+  const isStudentOnly = user.roles.every((role) => role === "STUDENT");
+  const groupLabel = (group: string) =>
+    (isStudentOnly ? STUDENT_GROUP_LABELS : STAFF_GROUP_LABELS)[group] ??
+    group;
+  const query = normalizeSearch(navQuery);
+  const visibleRoutes = query
+    ? routes.filter((r) =>
+        normalizeSearch(`${routeTitle(r, user)} ${groupLabel(r.group)}`).includes(
+          query,
+        ),
+      )
+    : routes;
+  const groups = [...new Set(visibleRoutes.map((r) => r.group))];
+  const unreadCount = db.notifications.filter(
+    (n) => n.userId === user.id && !n.read,
+  ).length;
+  const hasUnread = unreadCount > 0;
+  const routeHref = (path: string) =>
+    path.startsWith("/topic/") || path.startsWith("/guidance/")
+      ? `${path}?${new URLSearchParams(termId ? { termId } : {})}`
+      : path;
+  const shortcutLabel =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "")
+      ? "⌘K"
+      : "Ctrl K";
+  const primaryTab = [
+    "/topic/my",
+    "/guidance/tasks",
+    "/terms",
+    "/admin/accounts",
+  ].find((path) => routes.some((r) => r.path === path));
+  const tabs = [
+    { to: "/", label: "Trang chủ", Icon: Home, dot: false },
+    ...(primaryTab
+      ? [
+          {
+            to: primaryTab,
+            label: isStudentOnly ? "Đồ án" : "Công việc",
+            Icon: FolderKanban,
+            dot: false,
+          },
+        ]
+      : []),
+    { to: "/notifications", label: "Thông báo", Icon: Bell, dot: hasUnread },
+    { to: "/profile", label: "Cá nhân", Icon: UserRound, dot: false },
+  ];
+  const currentTerm = db.terms.find((t) => t.id === termId);
+  // Sinh viên chỉ thấy đợt có tên mình; các vai trò khác thấy mọi đợt trong dữ liệu.
+  const termOptions = db.terms.filter(
+    (t) => !user.studentId || t.studentIds.includes(user.studentId),
+  );
+  // Danh sách đang tải / trống / lỗi phải nói rõ lý do, không chỉ một dòng mẫu chung.
+  const termListState: TermListStatus =
+    termStatus === "loading" || termStatus === "error"
+      ? termStatus
+      : termOptions.length
+        ? "ready"
+        : "empty";
   const navigationIcon = (path: string) => {
     if (path === "/") return Home;
     if (path.includes("notifications")) return Bell;
@@ -282,80 +445,134 @@ function Shell({ children }: { children?: ReactNode }) {
             <b>UTC</b>
           </div>
         </Link>
-        <div className="sidebar-context">
-          <Layers size={18} className="text-blue-500" />
-          <div>
-            <small>Không gian làm việc</small>
-            <strong>
-              {user.roles.map((role) => labels[role]).join(" · ")}
-            </strong>
-          </div>
-          {mobile && (
+        {mobile && (
+          <button
+            type="button"
+            className="icon-btn sidebar-close"
+            aria-label="Đóng menu điều hướng"
+            onClick={closeMobileMenu}
+            title="Đóng menu điều hướng"
+          >
+            <X size={18} />
+          </button>
+        )}
+        <div className="sidebar-search" role="search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="text"
+            inputMode="search"
+            autoComplete="off"
+            spellCheck={false}
+            className="sidebar-search-input"
+            placeholder="Tìm kiếm chức năng…"
+            aria-label="Tìm kiếm chức năng"
+            value={navQuery}
+            onChange={(event) => setNavQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && navQuery) {
+                event.stopPropagation();
+                setNavQuery("");
+              }
+              if (event.key === "Enter" && visibleRoutes[0]) {
+                event.preventDefault();
+                navigate(routeHref(visibleRoutes[0].path));
+                setNavQuery("");
+              }
+            }}
+          />
+          {navQuery ? (
             <button
               type="button"
-              className="icon-btn sidebar-close"
-              aria-label="Đóng menu điều hướng"
-              onClick={closeMobileMenu}
-              title="Đóng menu điều hướng"
+              className="sidebar-search-clear"
+              aria-label="Xóa nội dung tìm chức năng"
+              title="Xóa nội dung tìm chức năng"
+              onClick={() => {
+                setNavQuery("");
+                searchRef.current?.focus();
+              }}
             >
-              <X size={18} />
+              <X size={15} aria-hidden="true" />
             </button>
+          ) : (
+            <kbd aria-hidden="true">{shortcutLabel}</kbd>
           )}
+        </div>
+        <div className="sidebar-context">
+          <span className="sidebar-context-label">Không gian làm việc</span>
+          <div className="sidebar-context-pill">
+            <UserRound size={19} aria-hidden="true" />
+            <strong>{user.roles.map((role) => labels[role]).join(" · ")}</strong>
+          </div>
         </div>
         <nav className="sidebar-nav" aria-label="Điều hướng chính">
           {groups.map((group, i) => {
             const expanded =
               collapsed ||
+              !!query ||
               (expandedGroups[group] ??
-                (!workflowPage ||
+                (!compactMenu ||
                   group === active?.group ||
                   group === "Không gian làm việc"));
             return (
               <div className="nav-group" key={group}>
-                <button
-                  type="button"
-                  className="nav-group-toggle"
-                  aria-expanded={expanded}
-                  aria-controls={`nav-group-${i}`}
-                  onClick={() =>
-                    setExpandedGroups((previous) => ({
-                      ...previous,
-                      [group]: !expanded,
-                    }))
-                  }
-                >
-                  <span>{group}</span>
-                  <ChevronRight
-                    size={14}
-                    className={expanded ? "expanded" : ""}
-                  />
-                </button>
+                {query ? (
+                  <p className="nav-group-toggle nav-group-title">
+                    {groupLabel(group)}
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className="nav-group-toggle"
+                    aria-expanded={expanded}
+                    aria-controls={`nav-group-${i}`}
+                    onClick={() =>
+                      setExpandedGroups((previous) => ({
+                        ...previous,
+                        [group]: !expanded,
+                      }))
+                    }
+                  >
+                    <span>{groupLabel(group)}</span>
+                    <ChevronRight
+                      size={14}
+                      className={expanded ? "expanded" : ""}
+                    />
+                  </button>
+                )}
                 <div id={`nav-group-${i}`} hidden={!expanded}>
-                  {routes
+                  {visibleRoutes
                     .filter((r) => r.group === group)
                     .map((r) => {
                       const Icon = navigationIcon(r.path);
                       return (
                         <NavLink
                           key={r.path}
-                          to={
-                            r.path.startsWith("/topic/") ||
-                            r.path.startsWith("/guidance/")
-                              ? `${r.path}?${new URLSearchParams(termId ? { termId } : {})}`
-                              : r.path
-                          }
+                          to={routeHref(r.path)}
                           end={r.path === "/"}
                           title={routeTitle(r, user)}
-                          aria-label={routeTitle(r, user)}
+                          aria-label={
+                            r.path === "/notifications" && unreadCount > 0
+                              ? `${routeTitle(r, user)} (${unreadCount} chưa đọc)`
+                              : routeTitle(r, user)
+                          }
                           onClick={() => {
                             if (mobile) closeMobileMenu();
                           }}
+                          onMouseEnter={() => prefetchRoute(r.path)}
+                          onFocus={() => prefetchRoute(r.path)}
+                          onTouchStart={() => prefetchRoute(r.path)}
                           className={({ isActive }) =>
                             `nav-item ${isActive ? "active" : ""}`
                           }
                         >
                           <Icon />
                           <span>{routeTitle(r, user)}</span>
+                          {r.path === "/notifications" && unreadCount > 0 && (
+                            <b className="nav-badge" aria-hidden="true">
+                              {unreadCount > 9 ? "9+" : unreadCount}
+                            </b>
+                          )}
                         </NavLink>
                       );
                     })}
@@ -363,6 +580,11 @@ function Shell({ children }: { children?: ReactNode }) {
               </div>
             );
           })}
+          {query && !groups.length && (
+            <p className="nav-empty" role="status">
+              Không tìm thấy chức năng phù hợp.
+            </p>
+          )}
         </nav>
         <div className="sidebar-footer flex items-center justify-between">
           <Link to="/profile" title="Thông tin cá nhân">
@@ -439,7 +661,9 @@ function Shell({ children }: { children?: ReactNode }) {
             <ChevronRight size={13} aria-hidden="true" />
             {active?.path !== "/" && (
               <>
-                <span className="breadcrumb-group">{active?.group}</span>
+                <span className="breadcrumb-group">
+                  {active ? groupLabel(active.group) : ""}
+                </span>
                 <ChevronRight
                   className="breadcrumb-group"
                   size={13}
@@ -452,26 +676,43 @@ function Shell({ children }: { children?: ReactNode }) {
             </span>
           </nav>
           <div className="topbar-controls">
-            <select
-              className="term-picker"
-              aria-label="Đợt làm việc"
-              value={termId}
-              onChange={(e) => setTermId(e.target.value)}
-            >
-              {!termId && (
-                <option value="">Chọn đợt trong phạm vi được phép</option>
-              )}
-              {db.terms
-                .filter(
-                  (t) =>
-                    !user.studentId || t.studentIds.includes(user.studentId),
-                )
-                .map((t) => (
+            <div className="term-picker-wrap">
+              <span className="term-picker-label" aria-hidden="true">
+                Đợt đồ án
+              </span>
+              <select
+                className="term-picker"
+                aria-label="Đợt làm việc"
+                aria-busy={termListState === "loading" || undefined}
+                disabled={termListState !== "ready"}
+                title={
+                  termListState !== "ready"
+                    ? TERM_LIST_HINTS[termListState]
+                    : currentTerm
+                      ? termDisplayLabel(currentTerm, {
+                          withCode: !isStudentOnly,
+                        })
+                      : undefined
+                }
+                value={termId}
+                onChange={(e) => {
+                  if (e.target.value) setTermId(e.target.value);
+                }}
+              >
+                {!termId && (
+                  <option value="">
+                    {termListState === "ready"
+                      ? "Chọn đợt trong phạm vi được phép"
+                      : TERM_LIST_PLACEHOLDERS[termListState]}
+                  </option>
+                )}
+                {termOptions.map((t) => (
                   <option value={t.id} key={t.id}>
-                    {termLabel(t)}
+                    {termDisplayLabel(t, { withCode: !isStudentOnly })}
                   </option>
                 ))}
-            </select>
+              </select>
+            </div>
             <span className="topbar-divider" />
             <Link
               to="/notifications"
@@ -480,9 +721,7 @@ function Shell({ children }: { children?: ReactNode }) {
               className="icon-btn"
             >
               <Bell size={19} />
-              {db.notifications.some(
-                (n) => n.userId === user.id && !n.read,
-              ) && <span className="notification-dot" />}
+              {hasUnread && <span className="notification-dot" />}
             </Link>
             <Link
               to="/profile"
@@ -492,6 +731,11 @@ function Shell({ children }: { children?: ReactNode }) {
               <Person
                 name={user.name}
                 sub={user.roles.map((r) => labels[r]).join(" · ")}
+              />
+              <ChevronDown
+                size={16}
+                className="topbar-profile-chevron"
+                aria-hidden="true"
               />
             </Link>
             <Link
@@ -521,6 +765,28 @@ function Shell({ children }: { children?: ReactNode }) {
         >
           {children ?? <Outlet />}
         </main>
+        <nav className="mobile-tabbar" aria-label="Điều hướng nhanh">
+          {tabs.map(({ to, label, Icon, dot }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/"}
+              className={({ isActive }) =>
+                `mobile-tab ${isActive ? "active" : ""}`
+              }
+            >
+              <Icon size={22} aria-hidden="true" />
+              <span>{label}</span>
+              {dot && (
+                <i
+                  className="mobile-tab-dot"
+                  role="img"
+                  aria-label="Có thông báo chưa đọc"
+                />
+              )}
+            </NavLink>
+          ))}
+        </nav>
       </div>
       {isDemo && (
         <div

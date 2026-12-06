@@ -7,12 +7,20 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Anchored,
   Button,
   Card,
-  Field,
+  DefensePage,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+  useDefenseRole,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import {
   committeeGradeApi as api,
@@ -25,15 +33,29 @@ import {
   CommitteeGradeEditor,
   CommitteeProgressRows,
 } from "./components";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { keepPreviousForTerm } from "../../../shared/data/keep-previous";
+const TITLE = "Chấm điểm hội đồng";
+const DESCRIPTION =
+  "Mỗi thành viên hội đồng chấm một phiếu riêng theo rubric của đợt.";
 export function CommitteeGradePage() {
   return AUTH_API ? (
     <CommitteeGradeContent />
   ) : (
-    <Notice>Chấm điểm hội đồng cần API và tài khoản của hệ thống nhóm.</Notice>
+    <DefensePage
+      step="committee-grading"
+      title={TITLE}
+      description={DESCRIPTION}
+    >
+      <Notice>
+        Chấm điểm hội đồng cần API và tài khoản của hệ thống nhóm.
+      </Notice>
+    </DefensePage>
   );
 }
 function CommitteeGradeContent() {
   const u = useApiSession(),
+    { isFaculty } = useDefenseRole(),
     actor = u?.id ?? "",
     client = useQueryClient(),
     [params, setParams] = useSearchParams(),
@@ -56,10 +78,11 @@ function CommitteeGradeContent() {
       text: string;
     } | null>(null),
     keysRef = useRef(new Map<string, string>());
+  const querySearch = useDebouncedValue(params.get("search") ?? "");
   const parsed = CommitteeGradeQuerySchema.safeParse({
       termId: term,
       committeeId: committee || undefined,
-      search: params.get("search") ?? "",
+      search: querySearch,
       state: params.get("state") || undefined,
       page: params.get("page") ?? 1,
       limit: 20,
@@ -83,6 +106,7 @@ function CommitteeGradeContent() {
       : ["committee-grade-invalid", actor, term],
     queryFn: () => api.list(q!),
     enabled: allowed && !!q,
+    placeholderData: keepPreviousForTerm("committee-grade-list", actor, term),
   });
   const progress = useQuery({
     queryKey: q
@@ -152,10 +176,16 @@ function CommitteeGradeContent() {
   };
   if (!allowed)
     return (
-      <Notice>
-        Không có quyền xem/chấm hội đồng. Điểm và nhận xét chưa công bố cho sinh
-        viên.
-      </Notice>
+      <DefensePage
+        step="committee-grading"
+        title={TITLE}
+        description={DESCRIPTION}
+      >
+        <Notice tone="warning">
+          Không có quyền xem/chấm hội đồng. Điểm và nhận xét chưa công bố cho
+          sinh viên.
+        </Notice>
+      </DefensePage>
     );
   const view =
     detail.data?.termId === term &&
@@ -165,26 +195,45 @@ function CommitteeGradeContent() {
       ? detail.data
       : null;
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Chấm điểm hội đồng"
-        description="Mỗi thành viên chấm một phiếu riêng theo rubric của đợt."
-      />
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={term}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {options.data?.terms.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Hội đồng của tôi / Phạm vi Khoa">
+    <DefensePage
+      step="committee-grading"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={term}
+    >
+      <Guide>
+        {isFaculty ? (
+          <ol>
+            <li>Chọn đợt đồ án và (nếu cần) một hội đồng cụ thể.</li>
+            <li>
+              Bảng “Tiến độ số phiếu hội đồng” cho biết mỗi sinh viên còn thiếu
+              bao nhiêu phiếu.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>Chọn đợt đồ án và hội đồng của bạn.</li>
+            <li>
+              Bấm “Xem phiếu hội đồng” ở sinh viên cần chấm, tải và đọc PDF báo
+              cáo.
+            </li>
+            <li>
+              Nhập điểm từng tiêu chí và nhận xét, rồi “Lưu nháp của tôi” hoặc
+              “Chốt phiếu của tôi”.
+            </li>
+          </ol>
+        )}
+      </Guide>
+      <FilterPanel
+        description="Chọn đợt và hội đồng, rồi lọc theo sinh viên, đề tài hoặc trạng thái phiếu."
+        badge={list.data ? `${list.data.total} phiếu` : undefined}
+      >
+        <TermSelect
+          value={term}
+          terms={options.data?.terms}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Hội đồng của tôi / Phạm vi Khoa" grow>
           <select
             value={committee}
             onChange={(e) => update("committeeId", e.target.value)}
@@ -199,15 +248,15 @@ function CommitteeGradeContent() {
                 </option>
               ))}
           </select>
-        </Field>
-        <Field label="Tìm sinh viên / đề tài">
+        </ToolbarField>
+        <ToolbarField label="Tìm sinh viên / đề tài" grow>
           <input
             maxLength={200}
             value={params.get("search") ?? ""}
             onChange={(e) => update("search", e.target.value)}
           />
-        </Field>
-        <Field label="Trạng thái phiếu">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái phiếu">
           <select
             value={params.get("state") ?? ""}
             onChange={(e) => update("state", e.target.value)}
@@ -221,7 +270,7 @@ function CommitteeGradeContent() {
               ),
             )}
           </select>
-        </Field>
+        </ToolbarField>
         <Button
           variant="secondary"
           onClick={() => {
@@ -233,23 +282,30 @@ function CommitteeGradeContent() {
         >
           Tải lại dữ liệu
         </Button>
-      </Card>
-      {options.isLoading && <Notice>Đang tải đợt và hội đồng…</Notice>}
-      {options.error && <Notice>{eligibilityError(options.error)}</Notice>}
-      {term && !q && <Notice>Bộ lọc không hợp lệ.</Notice>}
-      {q && list.isLoading && <Notice>Đang tải phiếu hội đồng…</Notice>}
-      {list.error && <Notice>{eligibilityError(list.error)}</Notice>}
+      </FilterPanel>
+      {options.isLoading && <Loading text="Đang tải đợt và hội đồng…" />}
+      {options.error && (
+        <Notice tone="danger">{eligibilityError(options.error)}</Notice>
+      )}
+      {term && !q && <Notice tone="warning">Bộ lọc không hợp lệ.</Notice>}
+      {q && list.isLoading && <Loading text="Đang tải phiếu hội đồng…" />}
+      {list.error && (
+        <Notice tone="danger">{eligibilityError(list.error)}</Notice>
+      )}
       {faculty && q && (
-        <Card title="Tiến độ số phiếu hội đồng">
-          {progress.isLoading && <Notice>Đang tải tiến độ…</Notice>}
+        <Card
+          title="Tiến độ số phiếu hội đồng"
+          description="Theo dõi mỗi sinh viên đã đủ số phiếu hội đồng cần thiết chưa."
+        >
+          {progress.isLoading && <Loading text="Đang tải tiến độ…" />}
           {progress.error && (
-            <Notice>{eligibilityError(progress.error)}</Notice>
+            <Notice tone="danger">{eligibilityError(progress.error)}</Notice>
           )}
           {progress.data && (
             <>
               <CommitteeProgressRows items={progress.data.items} />
               {!!progress.data.blockers.length && (
-                <Notice>
+                <Notice tone="warning">
                   {progress.data.blockers.map((b) => labels[b] ?? b).join("; ")}
                 </Notice>
               )}
@@ -258,14 +314,21 @@ function CommitteeGradeContent() {
         </Card>
       )}
       {list.data && (
-        <Card>
+        <ListPanel
+          title="Danh sách phiếu hội đồng"
+          description="Bấm “Xem phiếu hội đồng” để mở phiếu của từng sinh viên."
+          badge={`${list.data.total} phiếu`}
+        >
           {!!list.data.blockers.length && (
-            <Notice>
+            <Notice tone="warning">
               {list.data.blockers.map((b) => labels[b] ?? b).join("; ")}
             </Notice>
           )}
           <CommitteeGradeRows
             items={list.data.items}
+            selectedKey={
+              member ? `${committee}:${member}:${lecturer}` : undefined
+            }
             select={(v) => {
               const n = new URLSearchParams(params);
               n.set("committeeId", v.committeeId);
@@ -274,64 +337,64 @@ function CommitteeGradeContent() {
               setParams(n);
             }}
           />
-          <p>
-            {list.data.total} phiếu · Trang {list.data.page}
-          </p>
-          <Button
-            variant="secondary"
-            disabled={list.data.page <= 1}
-            onClick={() => update("page", String(list.data!.page - 1))}
-          >
-            Trước
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={list.data.page * list.data.limit >= list.data.total}
-            onClick={() => update("page", String(list.data!.page + 1))}
-          >
-            Sau
-          </Button>
-        </Card>
+          <ListPager
+            page={list.data.page}
+            limit={list.data.limit}
+            total={list.data.total}
+            noun="phiếu"
+            onChange={(value) => update("page", String(value))}
+          />
+        </ListPanel>
       )}
-      {member && detail.isLoading && <Notice>Đang tải chi tiết phiếu…</Notice>}
-      {detail.error && <Notice>{eligibilityError(detail.error)}</Notice>}
+      {member && detail.isLoading && (
+        <Loading text="Đang tải chi tiết phiếu…" />
+      )}
+      {detail.error && (
+        <Notice tone="danger">{eligibilityError(detail.error)}</Notice>
+      )}
       {view && (
-        <CommitteeGradeEditor
-          key={JSON.stringify([
-            scope,
-            view.revision,
-            view.membershipHash,
-            view.policyHash,
-            view.rubricHash,
-            view.report,
-            view.schedule,
-            view.blockers,
-            view.finalizeBlockers,
-          ])}
-          view={view}
-          pending={mutation.isPending && mutation.variables?.origin === scope}
-          submit={(action, body) => {
-            setMessage(null);
-            mutation.mutate({ action, body, origin: scope });
-          }}
-          download={async () => {
-            if (!view.report) throw Error("Chưa có PDF cuối");
-            const blob = await api.download(
-              member,
-              term,
-              committee,
-              view.report.id,
-            );
-            if (live.current !== scope)
-              throw Error("Hồ sơ đã đổi; tải lại PDF.");
-            await saveCommitteePdf(blob);
-          }}
-        />
+        <Anchored
+          key={`${view.committeeId}:${view.termStudentId}:${view.lecturerId}`}
+        >
+          <CommitteeGradeEditor
+            key={JSON.stringify([
+              scope,
+              view.revision,
+              view.membershipHash,
+              view.policyHash,
+              view.rubricHash,
+              view.report,
+              view.schedule,
+              view.blockers,
+              view.finalizeBlockers,
+            ])}
+            view={view}
+            pending={mutation.isPending && mutation.variables?.origin === scope}
+            submit={(action, body) => {
+              setMessage(null);
+              mutation.mutate({ action, body, origin: scope });
+            }}
+            download={async () => {
+              if (!view.report) throw Error("Chưa có PDF cuối");
+              const blob = await api.download(
+                member,
+                term,
+                committee,
+                view.report.id,
+              );
+              if (live.current !== scope)
+                throw Error("Hồ sơ đã đổi; tải lại PDF.");
+              await saveCommitteePdf(blob);
+            }}
+          />
+        </Anchored>
       )}
       {mutation.variables?.origin === scope && mutation.error && (
-        <Notice>{eligibilityError(mutation.error)}</Notice>
+        <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
       )}
-      {message?.scope === scope && <Notice>{message.text}</Notice>}
-    </div>
+      {message?.scope === scope && (
+        <Notice tone="success">{message.text}</Notice>
+      )}
+    </DefensePage>
   );
 }

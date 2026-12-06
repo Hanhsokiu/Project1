@@ -10,6 +10,7 @@ import { IS_PUBLIC_KEY } from "./public.decorator";
 import { RbacService } from "../../auth/service/rbac.service";
 import { BusinessException } from "../exception/business.exception";
 import { ErrorCode } from "../exception/error-code.enum";
+import { requestPermissions } from "./request-permissions";
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -49,11 +50,17 @@ export class PermissionsGuard implements CanActivate {
     }
 
     const userId = user.userId || user.sub;
-    const hasPermission = await this.rbacService.hasPermission(
-      userId,
-      requiredPermission.resource,
-      requiredPermission.action,
-    );
+    // JwtAuthGuard vừa nạp hồ sơ và quyền từ database cho chính yêu cầu này;
+    // dùng lại thay vì nạp lại lần nữa. Không có (ví dụ guard khác thay thế
+    // trong kiểm thử) thì đọc database như trước.
+    const known = requestPermissions(request);
+    const hasPermission = known
+      ? known.has(`${requiredPermission.resource}:${requiredPermission.action}`)
+      : await this.rbacService.hasPermission(
+          userId,
+          requiredPermission.resource,
+          requiredPermission.action,
+        );
 
     if (!hasPermission) {
       throw new BusinessException(

@@ -93,6 +93,20 @@ export interface ImportRowError {
   code: string;
   message: string;
 }
+/** Cảnh báo không chặn dòng, để Khoa quyết định ở bước xác nhận (UC04). */
+export interface ImportRowWarning {
+  code: "ALREADY_IN_TERM" | "IN_OTHER_TERM";
+  message: string;
+  /** Các đợt khác còn hiệu lực mà sinh viên đang thuộc (chỉ có với IN_OTHER_TERM). */
+  terms?: { code: string; name: string; status: string }[];
+}
+/** Một trường của hồ sơ hiện có sẽ bị ghi đè nếu dòng được cập nhật. */
+export interface ImportRowChange {
+  field: string;
+  label: string;
+  from: string;
+  to: string;
+}
 export interface StudentImportRow {
   rowNumber: number;
   values: ImportValues;
@@ -102,6 +116,11 @@ export interface StudentImportRow {
   studentId?: string;
   numericCode?: boolean;
   invalidAcademicFlag?: boolean;
+  /** Sinh viên đã có trong đợt đích; không thêm lại vào danh sách đợt. */
+  inTerm?: boolean;
+  warnings?: ImportRowWarning[];
+  /** Có mặt khi hồ sơ hiện có đã biết; rỗng nghĩa là cập nhật không đổi gì. */
+  changes?: ImportRowChange[];
 }
 export interface ImportFile {
   originalname: string;
@@ -115,6 +134,12 @@ export interface LecturerImportValues {
   departmentCode: string;
   researchAreas: string[];
   maxStudents: number | null;
+  /** Tên hoặc viết tắt của chức danh trong danh mục; bỏ trống thì giữ nguyên. */
+  title?: string | null;
+  /** MASTER | DOCTOR (giá trị lạ được giữ nguyên để báo lỗi); bỏ trống thì giữ nguyên. */
+  academicDegree?: string | null;
+  /** NONE | ASSOCIATE_PROFESSOR | PROFESSOR (giá trị lạ được giữ nguyên để báo lỗi). */
+  academicRank?: string | null;
   email: string | null;
   phone: string | null;
 }
@@ -128,5 +153,12 @@ export interface LecturerImportRow {
   numericCode?: boolean;
 }
 export type ConfirmMode = "STRICT" | "VALID_ONLY";
+/** Lựa chọn của Khoa cho các dòng có cảnh báo khi xác nhận import sinh viên. */
+export interface ConfirmOptions {
+  /** Sinh viên đã có trong đợt: bỏ qua (mặc định) hoặc cập nhật thông tin. */
+  inTerm: "SKIP" | "UPDATE";
+  /** Sinh viên đang thuộc đợt khác còn hiệu lực: vẫn nhập (mặc định, như trước) hoặc bỏ qua. */
+  otherTerm: "INCLUDE" | "SKIP";
+}
 export type ReferenceKind =
   "departments" | "training-systems" | "research-areas";

@@ -1,495 +1,934 @@
-/* Registration finishing: feature structure, shared UTC Enterprise tokens. */
-.registration-pilot {
-  max-width: 1180px;
+/*
+ * Trang "Đăng ký hướng đồ án & GVHD" — giao diện hiện đại theo mẫu thiết kế.
+ * Mọi luật đều bắt đầu bằng ".utc-shell .registration-pilot" để thắng lớp chung (modern-ui.css)
+ * và các luật cũ trong utc-theme.css, bất kể thứ tự nạp tệp.
+ */
+.utc-shell .registration-pilot {
+  --rg-check-circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12.5 2.8 2.8L16 9.5'/%3E%3C/svg%3E");
+  max-width: 1240px;
   margin-inline: auto;
   color: var(--utc-text-primary);
   font-size: 14px;
   line-height: 1.6;
 }
-.registration-pilot .registration-hero {
-  padding-block: var(--utc-space-6);
-}
-.registration-pilot .registration-hero .page-heading {
-  margin: 0;
-  padding: 0;
-  max-width: none;
-}
-.registration-pilot h1 {
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-}
-.registration-pilot h2 {
-  color: var(--utc-text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.registration-pilot .registration-hero .muted {
-  color: var(--utc-text-secondary);
-  font-size: 14px;
-  max-width: 70ch;
-}
-.registration-pilot .registration-period {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--utc-space-6);
-  padding-block: var(--utc-space-4);
-  margin-bottom: var(--utc-space-3);
-  border-block: 1px solid var(--utc-border);
-}
-.registration-pilot .registration-period-item,
-.registration-pilot .registration-period-item > div {
+.utc-shell .registration-pilot .person,
+.utc-shell .registration-pilot .person > div {
   min-width: 0;
 }
-.registration-pilot .registration-label {
-  display: block;
-  color: var(--utc-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
-  margin-bottom: var(--utc-space-1);
-}
-.registration-pilot .registration-term-name {
-  color: var(--utc-text-primary);
-  font-weight: 500;
+.utc-shell .registration-pilot .person strong {
+  color: var(--m-navy-deep);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.registration-pilot .registration-meta {
+.utc-shell .registration-pilot .person small {
   color: var(--utc-text-secondary);
-  font-size: 12px;
-  margin-top: 2px;
-}
-.registration-pilot .registration-dates p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--utc-space-1);
   font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.utc-shell .registration-pilot fieldset {
+  min-width: 0;
+}
+
+/* ---------- 1. Đầu trang (giữ ảnh khuôn viên của lớp chung, chặn luật reset cũ) ---------- */
+.utc-shell .registration-pilot .registration-hero {
+  margin: 0;
+}
+.utc-shell .registration-pilot .registration-hero .utc-page-heading {
+  align-items: center;
+  min-height: 148px;
+  padding: 28px 34px;
+  margin: 0 0 18px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-lg);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+
+/* ---------- 2. Khối tóm tắt: đợt / thời gian / trạng thái ---------- */
+.utc-shell .registration-pilot .registration-period {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 14px;
+  background: #fff;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  box-shadow: var(--m-shadow);
+}
+.utc-shell .registration-pilot .registration-period-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+}
+.utc-shell .registration-pilot .registration-period-item + .registration-period-item {
+  border-top: 1px solid var(--m-line);
+}
+.utc-shell .registration-pilot .registration-period-item > div {
+  min-width: 0;
+}
+.utc-shell .registration-pilot .registration-period-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #eaf1ff;
+  color: #1b4fb0;
+}
+.utc-shell .registration-pilot .registration-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--utc-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.utc-shell .registration-pilot .registration-term-name {
+  text-wrap: balance;
+  color: var(--m-navy-deep);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.utc-shell .registration-pilot .registration-meta {
+  margin-top: 1px;
+  color: var(--utc-text-secondary);
+  font-size: 13px;
+}
+.utc-shell .registration-pilot .registration-dates p {
+  color: var(--m-navy-deep);
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.registration-pilot .registration-status .badge {
+.utc-shell .registration-pilot .registration-days {
+  grid-column: 2;
+  justify-self: start;
   display: inline-flex;
-}
-.registration-pilot .registration-feedback {
-  margin-bottom: var(--utc-space-6);
-}
-.registration-pilot .notice {
-  padding: var(--utc-space-3) var(--utc-space-4);
-  border-radius: var(--utc-radius-control);
-  box-shadow: none;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 12px;
+  border: 1px solid #f3d595;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #7d4400;
   font-size: 13px;
-  line-height: 1.6;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.utc-shell .registration-pilot .registration-days svg {
+  flex-shrink: 0;
+}
+.utc-shell .registration-pilot .registration-status .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.utc-shell .registration-pilot :is(.registration-status, .registration-saved-head) .badge-SUBMITTED {
+  border: 1px solid #b9e6c4;
+  background: #e3f6e9;
+  color: #0f5a2a;
+}
+.utc-shell .registration-pilot :is(.registration-status, .registration-saved-head) .badge-SUBMITTED::before {
+  content: "";
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--rg-check-circle) center / contain no-repeat;
+  mask: var(--rg-check-circle) center / contain no-repeat;
+}
+@media (min-width: 768px) {
+  .utc-shell .registration-pilot .registration-period {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .utc-shell .registration-pilot .registration-period-item {
+    padding: 18px 22px;
+  }
+  .utc-shell .registration-pilot .registration-dates {
+    border-top: 0;
+  }
+  .utc-shell .registration-pilot .registration-dates::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: 0;
+    width: 1px;
+    background: var(--m-line);
+  }
+  .utc-shell .registration-pilot .registration-status {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1280px) {
+  .utc-shell .registration-pilot .registration-period {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 0.8fr);
+  }
+  .utc-shell .registration-pilot .registration-period-item {
+    padding: 16px 18px;
+  }
+  .utc-shell .registration-pilot .registration-status {
+    grid-column: auto;
+    border-top: 0;
+  }
+  .utc-shell .registration-pilot .registration-status::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: 0;
+    width: 1px;
+    background: var(--m-line);
+  }
+}
+@media (min-width: 1440px) {
+  .utc-shell .registration-pilot .registration-period {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.55fr) minmax(0, 0.8fr);
+  }
+  .utc-shell .registration-pilot .registration-period-item {
+    padding: 18px 22px;
+  }
+  .utc-shell .registration-pilot .registration-days {
+    grid-column: 3;
+    grid-row: 1;
+    margin-top: 0;
+  }
+}
+
+/* ---------- 3. Thông báo ---------- */
+.utc-shell .registration-pilot .registration-feedback {
+  margin-bottom: 18px;
+}
+.utc-shell .registration-pilot .registration-feedback:empty {
+  display: none;
+}
+.utc-shell .registration-pilot .notice {
   overflow-wrap: anywhere;
 }
-.registration-pilot
-  .notice:not(.notice-warning):not(.notice-danger):not(.notice-success) {
-  border: 1px solid var(--utc-border);
-  background: var(--utc-surface);
-  color: var(--utc-text-secondary);
-}
-.registration-pilot .notice-info > svg {
-  color: var(--utc-blue-700);
-}
-.registration-pilot .registration-layout {
+
+/* ---------- 4. Bố cục hai cột ---------- */
+.utc-shell .registration-pilot .registration-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 296px;
-  gap: var(--utc-space-6);
+  grid-template-columns: minmax(0, 1fr) 328px;
+  gap: 20px;
   align-items: start;
 }
-.registration-pilot .registration-sections,
-.registration-pilot .registration-aside {
-  display: grid;
+.utc-shell .registration-pilot .registration-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
-  gap: var(--utc-space-4);
-}
-.registration-pilot .registration-sections {
   counter-reset: registration-section;
 }
-.registration-pilot .card,
-.registration-pilot .card:hover {
+.utc-shell .registration-pilot .registration-aside {
+  display: grid;
+  gap: 16px;
   min-width: 0;
-  background: var(--utc-surface);
-  border: 1px solid var(--utc-border);
-  border-radius: var(--utc-radius-card);
-  box-shadow: none;
+}
+.utc-shell .registration-pilot .card,
+.utc-shell .registration-pilot .card:hover {
+  min-width: 0;
   transform: none;
   transition: none;
   animation: none;
 }
-.registration-pilot .card-heading {
-  min-height: 0;
-  padding: var(--utc-space-4) var(--utc-space-5) 0;
-  border-bottom: 0;
-  gap: var(--utc-space-3);
-  align-items: flex-start;
-}
-.registration-pilot .card-heading .muted {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--utc-text-secondary);
-}
-.registration-pilot .card-body {
-  padding: var(--utc-space-3) var(--utc-space-5) var(--utc-space-4);
-}
-.registration-pilot .registration-section {
+
+/* ---------- 5. Thẻ đánh số 01 / 02 / 03 ---------- */
+.utc-shell .registration-pilot .registration-section {
   counter-increment: registration-section;
+  border-radius: 20px;
 }
-.registration-pilot .registration-section .card-heading > div:first-child {
-  min-width: 0;
-  flex: 1;
-  position: relative;
-  padding-left: 36px;
-}
-.registration-pilot .registration-section .card-heading h2::before {
-  content: counter(registration-section, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 0;
+.utc-shell .registration-pilot .registration-section .card-heading {
   display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--utc-radius-small);
-  background: var(--utc-surface-muted);
-  color: var(--utc-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 14px;
+  padding: 22px 24px 0;
+  border-bottom: 0;
 }
-.registration-pilot .registration-section-controls {
+.utc-shell .registration-pilot .registration-section .card-heading > div:first-child {
+  display: contents;
+}
+.utc-shell .registration-pilot .registration-section .card-heading h2 {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   align-items: center;
-  gap: var(--utc-space-2);
+  gap: 14px;
+  min-width: 0;
+  min-height: 40px;
+  color: var(--m-navy-deep);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
-.registration-pilot .registration-section-toggle {
+.utc-shell .registration-pilot .registration-section .card-heading h2::before {
+  content: counter(registration-section, decimal-leading-zero);
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--m-btn-from), var(--m-btn-to));
+  box-shadow: 0 8px 14px -8px rgb(6 48 107 / 65%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.utc-shell .registration-pilot .registration-section .card-heading .muted {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: 4px;
+  padding-left: 54px;
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.utc-shell .registration-pilot .registration-section .card-body {
+  padding: 18px 24px 24px;
+}
+.utc-shell .registration-pilot .registration-section-controls {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+}
+.utc-shell .registration-pilot .registration-section-toggle,
+.utc-shell .registration-pilot .registration-section-done {
   display: none;
+}
+.utc-shell .registration-pilot .registration-section-toggle {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  color: var(--utc-text-secondary);
-  border-radius: var(--utc-radius-control);
+  border-radius: 14px;
+  color: var(--m-navy);
 }
-.registration-pilot .registration-section-toggle:hover {
-  background: var(--utc-surface-muted);
+.utc-shell .registration-pilot .registration-section-toggle:hover {
+  background: #eaf1ff;
 }
-.registration-pilot .registration-section-toggle svg,
-.registration-pilot .registration-note summary svg {
+.utc-shell .registration-pilot .registration-section-done {
+  flex-shrink: 0;
+  color: #16a34a;
+}
+.utc-shell .registration-pilot .registration-section-done svg {
+  fill: #16a34a;
+  stroke: #fff;
+}
+.utc-shell .registration-pilot .registration-section-toggle svg,
+.utc-shell .registration-pilot .registration-note summary svg {
   transition: transform var(--utc-motion-fast) var(--utc-ease);
 }
-.registration-pilot .registration-section-toggle[aria-expanded="true"] svg,
-.registration-pilot .registration-note[open] summary svg {
+.utc-shell .registration-pilot .registration-section-toggle[aria-expanded="true"] svg,
+.utc-shell .registration-pilot .registration-note[open] summary svg {
   transform: rotate(180deg);
 }
-.registration-pilot .registration-student {
-  margin-bottom: var(--utc-space-4);
+.utc-shell .registration-pilot .registration-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #14306a;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.registration-pilot .person,
-.registration-pilot .person > div {
-  min-width: 0;
+
+/* ---------- 6. Thông tin sinh viên & ô nhập có biểu tượng ---------- */
+.utc-shell .registration-pilot .registration-student {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 14px 120px 14px 18px;
+  overflow: hidden;
+  border: 1px solid #dbe7fb;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #f1f6ff 0%, #e4eeff 100%);
 }
-.registration-pilot .person strong {
-  color: var(--utc-text-primary);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.utc-shell .registration-pilot .registration-student .person {
+  gap: 14px;
 }
-.registration-pilot .person small {
-  color: var(--utc-text-secondary);
-  font-size: 12px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.utc-shell .registration-pilot .registration-student .avatar {
+  width: 50px;
+  height: 50px;
+  background: #fff;
+  box-shadow: 0 4px 10px -4px rgb(8 32 80 / 28%);
+  color: #1b4fb0;
+  font-size: 16px;
+  font-weight: 700;
 }
-.registration-pilot .registration-student .avatar {
-  width: 36px;
-  height: 36px;
-  color: var(--utc-blue-700);
-  background: var(--utc-surface-blue);
-  box-shadow: none;
+.utc-shell .registration-pilot .registration-student .person strong {
+  font-size: 16px;
 }
-.registration-pilot fieldset {
-  min-width: 0;
+.utc-shell .registration-pilot .registration-student-art {
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+  color: #b4caf0;
+  pointer-events: none;
 }
-.registration-pilot .form-grid {
+.utc-shell .registration-pilot .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--utc-space-4);
+  gap: 18px;
 }
-.registration-pilot .field {
+.utc-shell .registration-pilot .registration-field {
   min-width: 0;
-  color: var(--utc-text-primary);
-  font-size: 13px;
-  font-weight: 500;
-  gap: var(--utc-space-2);
 }
-.registration-pilot .registration-control {
+.utc-shell .registration-pilot .field {
+  gap: 8px;
+  min-width: 0;
+}
+.utc-shell .registration-pilot .registration-control {
+  position: relative;
   display: block;
 }
-.registration-pilot :is(input, select, textarea) {
+.utc-shell .registration-pilot :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 10px 12px;
-  background: var(--utc-surface);
-  border: 1px solid var(--utc-border-control);
-  border-radius: var(--utc-radius-control);
-  color: var(--utc-text-primary);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-  box-shadow: none;
-  transition:
-    border-color var(--utc-motion-fast) var(--utc-ease),
-    box-shadow var(--utc-motion-fast) var(--utc-ease);
+  font-size: 15px;
 }
-.registration-pilot select {
-  padding-right: 32px;
+.utc-shell .registration-pilot .registration-control > :is(input, select) {
+  padding-left: 46px;
 }
-.registration-pilot textarea {
-  min-height: 88px;
+.utc-shell .registration-pilot .registration-control > input {
+  padding-right: 44px;
+}
+.utc-shell .registration-pilot .registration-control > select {
+  padding-right: 40px;
+}
+.utc-shell .registration-pilot .registration-control-icon,
+.utc-shell .registration-pilot .registration-control-valid {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.utc-shell .registration-pilot .registration-control-icon {
+  left: 15px;
+  color: #35508a;
+}
+.utc-shell .registration-pilot .registration-control-valid {
+  right: 15px;
+  color: #138a3d;
+}
+.utc-shell .registration-pilot :is(input, select, textarea):disabled {
+  color: #5a6b88;
+  cursor: not-allowed;
+}
+.utc-shell .registration-pilot :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #c0262f !important;
+}
+.utc-shell .registration-pilot .registration-field-error {
+  margin-top: 6px;
+  color: #b4232f;
+  font-size: 13px;
+  font-weight: 500;
+}
+.utc-shell .registration-pilot textarea {
+  min-height: 92px;
   resize: vertical;
 }
-.registration-pilot :is(input, textarea)::placeholder {
+.utc-shell .registration-pilot :is(input, textarea)::placeholder {
   color: var(--utc-text-muted);
   opacity: 1;
 }
-.registration-pilot :is(input, select, textarea):hover:not(:disabled) {
-  border-color: var(--utc-blue-700);
+.utc-shell .registration-pilot :is(a, button, input, select, textarea, summary, .preference-row):focus-visible {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
 }
-.registration-pilot :is(input, select, textarea):focus {
-  border-color: var(--utc-blue-700);
-}
-.registration-pilot
-  :is(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    summary,
-    .preference-row
-  ):focus-visible {
-  outline: 2px solid var(--utc-blue-600);
-  outline-offset: 3px;
-}
-.registration-pilot :is(input, select, textarea)[aria-invalid="true"] {
-  border-color: var(--utc-danger-text);
-}
-.registration-pilot :is(input, select, textarea):disabled {
-  opacity: 1;
-  color: var(--ink-disabled);
-  background: var(--utc-surface-muted);
-  cursor: not-allowed;
-}
-.registration-pilot .registration-selected-direction,
-.registration-pilot .registration-hint {
+.utc-shell .registration-pilot .registration-selected-direction,
+.utc-shell .registration-pilot .registration-hint {
+  margin-top: 8px;
   color: var(--utc-text-secondary);
-  font-size: 12px;
-  line-height: 1.6;
-  margin-top: var(--utc-space-2);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
-.registration-pilot .registration-selected-direction:empty {
+.utc-shell .registration-pilot .registration-selected-direction:empty {
   display: none;
 }
-.registration-pilot .registration-selected-direction strong {
-  font-weight: 500;
+.utc-shell .registration-pilot .registration-selected-direction strong {
+  color: var(--m-navy-deep);
+  font-weight: 700;
 }
-.registration-pilot .registration-count {
-  color: var(--utc-text-secondary);
-  font-size: 12px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  padding-top: var(--utc-space-1);
+
+/* ---------- 7. Danh sách nguyện vọng ---------- */
+.utc-shell .registration-pilot .registration-preferences {
+  gap: 12px;
 }
-.registration-pilot .registration-preferences {
-  gap: var(--utc-space-3);
-}
-.registration-pilot .preference-row {
+.utc-shell .registration-pilot .preference-row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--utc-space-3);
+  gap: 14px;
   min-width: 0;
-  padding: var(--utc-space-2) 0 var(--utc-space-3);
-  border: 0;
-  border-bottom: 1px solid var(--utc-border);
-  border-radius: 0;
-  background: transparent;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(8 32 80 / 4%), 0 8px 16px -12px rgb(8 32 80 / 20%);
 }
-.registration-pilot .preference-number,
-.registration-pilot .registration-saved-rank {
-  display: inline-grid;
+.utc-shell .registration-pilot .preference-number {
+  display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  color: var(--utc-text-secondary);
-  background: var(--utc-surface-muted);
-  border-radius: var(--utc-radius-small);
-  font-size: 12px;
-  font-weight: 500;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #cddcf5;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--m-navy);
+  font-size: 15px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.registration-pilot .preference-row .avatar {
-  display: none;
+.utc-shell .registration-pilot .preference-row:first-child .preference-number {
+  border-color: var(--m-gold);
+  background: #fff8e1;
 }
-.registration-pilot .registration-preference-actions {
+.utc-shell .registration-pilot .preference-row .avatar {
+  width: 42px;
+  height: 42px;
+  background: #e3edff;
+  color: #1b4fb0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.utc-shell .registration-pilot .registration-preference-actions {
   display: flex;
-  gap: var(--utc-space-1);
+  gap: 8px;
 }
-.registration-pilot .icon-btn {
+.utc-shell .registration-pilot .icon-btn {
   width: 44px;
   height: 44px;
-  border: 1px solid var(--utc-border-control);
-  border-radius: var(--utc-radius-control);
-  color: var(--utc-text-secondary);
-  background: var(--utc-surface);
+  border: 1px solid var(--m-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--m-navy);
 }
-.registration-pilot .icon-btn:hover:not(:disabled) {
-  background: var(--utc-surface-muted);
-  color: var(--utc-blue-700);
-  border-color: var(--utc-blue-700);
+.utc-shell .registration-pilot .icon-btn:hover:not(:disabled) {
+  border-color: #8fb0ea;
+  background: #eef4ff;
+  color: var(--m-navy);
 }
-.registration-pilot .icon-btn.registration-remove {
-  color: var(--utc-danger-text);
+.utc-shell .registration-pilot .icon-btn.registration-remove {
+  border-color: #f4c3c9;
+  background: #fff1f2;
+  color: #b4232f;
 }
-.registration-pilot .icon-btn.registration-remove:hover:not(:disabled) {
-  color: var(--utc-danger-text);
-  background: var(--utc-danger-bg);
-  border-color: var(--utc-danger-text);
+.utc-shell .registration-pilot .icon-btn.registration-remove:hover:not(:disabled) {
+  border-color: #ee9ba5;
+  background: #ffe3e6;
+  color: #9c1f2b;
 }
-.registration-pilot .icon-btn:disabled {
-  color: var(--ink-disabled);
-  background: var(--utc-surface-muted);
-  border-color: var(--utc-border);
+.utc-shell .registration-pilot .icon-btn:disabled {
+  border-color: #e6edf8;
+  background: #f4f7fc;
+  color: #9aa8c0;
   opacity: 1;
 }
-.registration-pilot .btn {
-  font-size: 14px;
-  font-weight: 500;
-}
-.registration-pilot .registration-note {
-  border-top: 1px solid var(--utc-border);
-}
-.registration-pilot .registration-note summary {
+.utc-shell .registration-pilot .registration-add-preference {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--utc-space-1);
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border: 1.5px dashed #a9c0ea;
+  border-radius: 16px;
+  background: #f7faff;
+}
+.utc-shell .registration-pilot .registration-add-preference.is-disabled {
+  border-color: #d3dcec;
+  background: #f6f8fc;
+}
+.utc-shell .registration-pilot .registration-add-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e3edff;
+  color: #1b4fb0;
+}
+.utc-shell .registration-pilot .registration-add-preference .field {
+  display: contents;
+}
+.utc-shell .registration-pilot .registration-add-preference .field > span {
+  color: var(--m-navy-deep);
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.utc-shell .registration-pilot .registration-add-preference.is-disabled .field > span {
+  color: var(--utc-text-secondary);
+}
+.utc-shell .registration-pilot .registration-add-preference select {
+  flex: 1 1 240px;
+  width: auto;
+}
+.utc-shell .registration-pilot .registration-note {
+  border-top: 1px solid var(--m-line);
+}
+.utc-shell .registration-pilot .registration-note summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding-block: var(--utc-space-2);
-  color: var(--utc-text-primary);
-  font-size: 13px;
-  font-weight: 500;
+  padding-block: 8px;
+  color: var(--m-navy);
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
   list-style: none;
 }
-.registration-pilot .registration-note summary::-webkit-details-marker {
+.utc-shell .registration-pilot .registration-note summary::-webkit-details-marker {
   display: none;
 }
-.registration-pilot .registration-note summary span {
+.utc-shell .registration-pilot .registration-note summary span {
   color: var(--utc-text-secondary);
   font-weight: 400;
 }
-.registration-pilot .registration-note summary svg {
+.utc-shell .registration-pilot .registration-note summary svg {
   margin-left: auto;
 }
-.registration-pilot .registration-note > .field {
-  padding-bottom: var(--utc-space-3);
+.utc-shell .registration-pilot .registration-note > .field {
+  padding-bottom: 6px;
 }
-.registration-pilot .form-actions {
-  margin-top: var(--utc-space-3);
-  padding-top: var(--utc-space-4);
-  gap: var(--utc-space-3);
-  border-top: 1px solid var(--utc-border);
+
+/* ---------- 8. Thanh hành động: lưu nháp / nộp đăng ký ---------- */
+.utc-shell .registration-pilot .registration-sections > .ux-missing {
+  flex: none;
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 14px;
+  font-size: 14px;
 }
-.registration-pilot .registration-save-hint {
-  flex: 1 1 140px;
-  color: var(--utc-text-secondary);
-  font-size: 12px;
-}
-.registration-pilot .dialog-actions { flex-wrap: wrap; }
-.registration-pilot .dialog-actions .btn {
-  min-inline-size: 144px;
-  max-inline-size: 100%;
-}
-.registration-pilot .registration-saved .card-heading {
-  padding-bottom: var(--utc-space-1);
-}
-.registration-pilot .info-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--utc-space-4);
-}
-.registration-pilot .info-grid > div {
-  grid-column: 1;
-  min-width: 0;
-}
-.registration-pilot .info-grid dt {
+.utc-shell .registration-pilot .registration-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--utc-space-2);
-  margin-bottom: var(--utc-space-1);
-  color: var(--utc-text-muted);
-  font-size: 12px;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: #fff;
+  box-shadow: var(--m-shadow);
 }
-.registration-pilot .info-grid dt svg {
+.utc-shell .registration-pilot .registration-save-state {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   color: var(--utc-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
 }
-.registration-pilot .info-grid dd {
-  margin-left: 25px;
-  color: var(--utc-text-primary);
+.utc-shell .registration-pilot .registration-save-state.is-saved {
+  color: #0f5a2a;
+  font-weight: 600;
+}
+.utc-shell .registration-pilot .registration-save-state svg {
+  flex-shrink: 0;
+  color: #16a34a;
+}
+.utc-shell .registration-pilot .registration-save-note {
+  display: block;
+  color: var(--utc-text-secondary);
   font-size: 13px;
   font-weight: 400;
-  overflow-wrap: anywhere;
 }
-.registration-pilot .info-grid dd > div {
+.utc-shell .registration-pilot .registration-buttons {
   display: flex;
-  align-items: baseline;
-  gap: var(--utc-space-2);
-  margin-top: var(--utc-space-2);
+  gap: 12px;
+  margin-left: auto;
 }
-.registration-pilot .registration-saved-rank {
-  width: 22px;
-  height: 22px;
+.utc-shell .registration-pilot .registration-buttons .btn {
+  min-width: 128px;
+  padding-inline: 18px;
+  white-space: nowrap;
 }
-.registration-pilot .registration-guidelines {
-  padding: var(--utc-space-2) var(--utc-space-4);
+.utc-shell .registration-pilot .registration-buttons .btn-primary:not(:disabled) {
+  box-shadow: 0 0 0 3px #f5c542, 0 12px 20px -10px rgb(6 48 107 / 70%);
 }
-.registration-pilot .registration-guidelines h2 {
-  font-size: 14px;
-  margin-bottom: var(--utc-space-3);
+.utc-shell .registration-pilot .registration-buttons .btn-primary[aria-busy="true"]:disabled {
+  box-shadow: 0 0 0 3px #f5c542;
 }
-.registration-pilot .registration-rules {
+.utc-shell .registration-pilot .dialog-actions {
+  flex-wrap: wrap;
+}
+.utc-shell .registration-pilot .dialog-actions .btn {
+  min-inline-size: 164px;
+  max-inline-size: 100%;
+}
+
+/* ---------- 9. Cột phải: hồ sơ đã lưu & nguyên tắc ---------- */
+.utc-shell .registration-pilot .registration-saved {
+  padding: 20px 22px 22px;
+  border-radius: 20px;
+}
+.utc-shell .registration-pilot .registration-saved-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-bottom: 18px;
+}
+.utc-shell .registration-pilot .registration-saved-head .badge {
+  white-space: nowrap;
+}
+.utc-shell .registration-pilot .registration-saved-head h2,
+.utc-shell .registration-pilot .registration-rules h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--m-navy-deep);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.utc-shell .registration-pilot .registration-saved-head h2 svg {
+  flex-shrink: 0;
+  color: #1b4fb0;
+}
+.utc-shell .registration-pilot .registration-saved-list {
   display: grid;
-  gap: var(--utc-space-3);
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.utc-shell .registration-pilot .registration-saved-list > li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.utc-shell .registration-pilot .registration-saved-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #eaf1ff;
+  color: #1b4fb0;
+}
+.utc-shell .registration-pilot .registration-saved-label {
+  display: block;
   color: var(--utc-text-secondary);
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.5;
 }
-.registration-pilot .registration-rules li {
+.utc-shell .registration-pilot .registration-saved-value {
+  display: block;
+  color: var(--m-navy-deep);
+  font-size: 14.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.utc-shell .registration-pilot .registration-saved-line {
   display: flex;
-  gap: var(--utc-space-2);
-  align-items: baseline;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
 }
-.registration-pilot .registration-rules li::before {
-  content: "";
-  flex: 0 0 4px;
-  width: 4px;
-  height: 4px;
+.utc-shell .registration-pilot .registration-saved-rank {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: currentColor;
+  background: #e3edff;
+  color: var(--m-navy);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
+.utc-shell .registration-pilot .registration-rules {
+  padding: 20px 22px 22px;
+  border: 1px solid #f0dfae;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffaea 0%, #fff6dc 100%);
+  box-shadow: var(--m-shadow-sm);
+}
+.utc-shell .registration-pilot .registration-rules h2 {
+  margin-bottom: 14px;
+}
+.utc-shell .registration-pilot .registration-rules h2 svg {
+  flex-shrink: 0;
+  color: #b87500;
+}
+.utc-shell .registration-pilot .registration-rules ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .registration-pilot .registration-rules li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--utc-text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.utc-shell .registration-pilot .registration-rules li svg {
+  margin-top: 2px;
+  fill: #16a34a;
+  stroke: #fff;
+}
+.utc-shell .registration-pilot .registration-rules a {
+  color: #0b4fc4;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- 10. Quy trình 4 bước ---------- */
+.utc-shell .registration-pilot .registration-process {
+  display: grid;
+  grid-template-columns: minmax(200px, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  margin-top: 20px;
+  padding: 20px 28px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: #fff;
+  box-shadow: var(--m-shadow);
+}
+.utc-shell .registration-pilot .registration-process-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.utc-shell .registration-pilot .registration-process-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff1cf;
+  color: #c27b00;
+}
+.utc-shell .registration-pilot .registration-process-head h2 {
+  margin: 0;
+  color: var(--m-navy-deep);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.utc-shell .registration-pilot .registration-process-head p {
+  margin-top: 2px;
+  color: var(--utc-text-secondary);
+  font-size: 13.5px;
+}
+.utc-shell .registration-pilot .registration-process-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .registration-pilot .registration-process-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding-inline: 4px;
+  text-align: center;
+}
+.utc-shell .registration-pilot .registration-process-steps li:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: #d9e4f6;
+}
+.utc-shell .registration-pilot .registration-process-steps li.is-done + li::before {
+  background: #22a559;
+}
+.utc-shell .registration-pilot .registration-process-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #c6d4ec;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+}
+.utc-shell .registration-pilot .registration-process-steps li.is-done .registration-process-dot {
+  border-color: #22a559;
+  background: #22a559;
+  color: #fff;
+}
+.utc-shell .registration-pilot .registration-process-steps li.is-current .registration-process-dot {
+  border-color: #1b55c4;
+  background: #1b55c4;
+  box-shadow: 0 0 0 5px rgb(27 85 196 / 18%);
+  color: #fff;
+}
+.utc-shell .registration-pilot .registration-process-title {
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.utc-shell .registration-pilot .registration-process-steps li.is-current .registration-process-title {
+  color: #1048b0;
+  font-weight: 700;
+}
+.utc-shell .registration-pilot .registration-process-steps li.is-done .registration-process-title {
+  color: var(--m-navy-deep);
+}
+
+/* ---------- 11. Màn hình vừa & nhỏ ---------- */
 @media (min-width: 1280px) {
-  .registration-pilot .registration-selected-direction {
+  .utc-shell .registration-pilot .registration-selected-direction {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -501,128 +940,212 @@
   }
 }
 @media (min-width: 1280px) and (pointer: fine) {
-  .registration-pilot .icon-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+  .utc-shell .registration-pilot .icon-btn {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
   }
 }
 @media (max-width: 1279px) {
-  .registration-pilot .registration-layout {
+  .utc-shell .registration-pilot .registration-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .registration-pilot .registration-aside {
+  .utc-shell .registration-pilot .registration-aside {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
-  .registration-pilot .registration-period {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
-    gap: var(--utc-space-4);
+}
+@media (max-width: 1279px) {
+  .utc-shell .registration-pilot .registration-process {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px 24px 22px;
   }
 }
 @media (max-width: 767px) {
-  .registration-pilot h1 {
-    font-size: 23px;
-    letter-spacing: -0.02em;
+  html:has(.registration-pilot) {
+    scroll-padding-bottom: 190px;
   }
-  .registration-pilot h2 {
-    font-size: 15px;
+  .utc-shell .registration-pilot .registration-hero .utc-page-heading {
+    min-height: 0;
+    padding: 18px;
+    margin-bottom: 14px;
+    border-radius: 20px;
   }
-  .registration-pilot .registration-hero {
-    padding-block: var(--utc-space-4) var(--utc-space-5);
-  }
-  .registration-pilot .registration-period {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--utc-space-4);
-  }
-  .registration-pilot .registration-period-item:first-child {
-    grid-column: 1 / -1;
-  }
-  .registration-pilot .registration-feedback {
-    margin-bottom: var(--utc-space-4);
-  }
-  .registration-pilot .registration-layout {
-    gap: var(--utc-space-5);
-  }
-  .registration-pilot .registration-aside {
+  .utc-shell .registration-pilot .registration-aside {
     grid-template-columns: minmax(0, 1fr);
   }
-  .registration-pilot .card-heading {
-    padding: var(--utc-space-3) var(--utc-space-4) 0;
+  .utc-shell .registration-pilot .registration-layout {
+    gap: 16px;
   }
-  .registration-pilot .card-body {
-    padding: var(--utc-space-3) var(--utc-space-4) var(--utc-space-4);
+  .utc-shell .registration-pilot .registration-section .card-heading {
+    gap: 0 6px;
+    padding: 12px 8px 0 12px;
   }
-  .registration-pilot .registration-section .card-heading {
-    align-items: center;
-    padding: var(--utc-space-2) var(--utc-space-3);
+  .utc-shell .registration-pilot .registration-section.is-collapsed .card-heading {
+    padding-bottom: 12px;
   }
-  .registration-pilot .registration-section-toggle {
+  .utc-shell .registration-pilot .registration-section .card-heading h2 {
+    gap: 12px;
+    min-height: 44px;
+    font-size: 17px;
+  }
+  .utc-shell .registration-pilot .registration-section .card-heading h2::before {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    font-size: 14px;
+  }
+  .utc-shell .registration-pilot .registration-section .card-heading .muted {
+    margin-top: 0;
+    padding: 0 6px 0 2px;
+    font-size: 13.5px;
+  }
+  .utc-shell .registration-pilot .registration-section .card-body {
+    padding: 10px 14px 16px;
+  }
+  .utc-shell .registration-pilot .registration-section-toggle {
     display: inline-flex;
   }
-  .registration-pilot .registration-section.is-collapsed .card-body,
-  .registration-pilot .registration-section.is-collapsed .card-heading .muted {
+  .utc-shell .registration-pilot .registration-section-done {
+    display: inline-grid;
+  }
+  .utc-shell .registration-pilot .registration-section.is-collapsed .card-body,
+  .utc-shell .registration-pilot .registration-section.is-collapsed .card-heading .muted {
     display: none;
   }
-  .registration-pilot .registration-count-label {
+  .utc-shell .registration-pilot .registration-count-label {
     display: none;
   }
-  .registration-pilot :is(input, select, textarea) {
+  .utc-shell .registration-pilot :is(input, select, textarea) {
     font-size: 16px;
   }
-  .registration-pilot .registration-save-hint {
-    flex-basis: 100%;
+  .utc-shell .registration-pilot .registration-student {
+    padding-right: 18px;
   }
-  .registration-pilot .form-actions > .btn {
-    flex: 1 1 120px;
+  .utc-shell .registration-pilot .registration-student-art {
+    display: none;
+  }
+  .utc-shell .registration-pilot .registration-sections > .ux-missing {
+    font-size: 13.5px;
+  }
+  /* Nút hành động ghim phía trên thanh điều hướng dưới, luôn trong tầm tay khi cuộn biểu mẫu.
+     Dùng fixed (không phải sticky) để hiện ngay từ đầu trang; chừa chỗ ở cuối trang bằng padding. */
+  .utc-shell .registration-pilot {
+    padding-bottom: 104px;
+  }
+  .utc-shell .registration-pilot .registration-footer {
+    position: fixed;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    z-index: 6;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 18px;
+    box-shadow: 0 -10px 26px -12px rgb(8 32 80 / 30%), var(--m-shadow);
+  }
+  .utc-shell .registration-pilot .registration-save-state {
+    flex-basis: 100%;
+    font-size: 12.5px;
+  }
+  .utc-shell .registration-pilot .registration-save-state:not(.is-saved),
+  .utc-shell .registration-pilot .registration-save-note {
+    display: none;
+  }
+  .utc-shell .registration-pilot .registration-save-state svg {
+    width: 16px;
+    height: 16px;
+  }
+  .utc-shell .registration-pilot .registration-buttons {
+    flex: 1 1 100%;
+    gap: 10px;
+  }
+  .utc-shell .registration-pilot .registration-buttons .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  .utc-shell .registration-pilot .registration-process-title {
+    font-size: 13px;
   }
 }
 @media (max-width: 639px) {
-  .registration-pilot .form-grid {
+  .utc-shell .registration-pilot .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .registration-pilot .preference-row {
-    grid-template-columns: 28px minmax(0, 1fr);
+  .utc-shell .registration-pilot .preference-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 12px;
   }
-  .registration-pilot .registration-preference-actions {
-    grid-column: 2;
-    justify-self: end;
+  .utc-shell .registration-pilot .registration-preference-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+  .utc-shell .registration-pilot .registration-add-preference {
+    padding: 12px;
+  }
+}
+@media (max-width: 479px) {
+  .utc-shell .registration-pilot .registration-process-steps li:not(:first-child)::before {
+    top: 14px;
+  }
+  .utc-shell .registration-pilot .registration-process-dot {
+    width: 30px;
+    height: 30px;
+  }
+  .utc-shell .registration-pilot .registration-process-steps li {
+    padding-inline: 0;
   }
 }
 @media (max-width: 374px) {
-  .registration-pilot h1 {
-    font-size: 22px;
+  .utc-shell .registration-pilot .registration-period-item {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 12px;
   }
-  .registration-pilot .registration-period {
-    gap: var(--utc-space-3);
+  .utc-shell .registration-pilot .registration-period-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
   }
-  .registration-pilot .registration-count {
-    padding: 0;
+  .utc-shell .registration-pilot .registration-section-controls {
+    gap: 2px;
   }
-  .registration-pilot .registration-section .card-heading > div:first-child {
-    padding-left: 32px;
+  .utc-shell .registration-pilot .registration-section .card-heading h2 {
+    gap: 10px;
+    font-size: 16px;
   }
-  .registration-pilot .registration-section-controls {
-    gap: 0;
+  .utc-shell .registration-pilot .registration-section .card-heading h2::before {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 13px;
   }
-  .registration-pilot .form-actions > .btn {
-    flex-basis: 100%;
+  .utc-shell .registration-pilot .registration-buttons .btn svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .utc-shell .registration-pilot .registration-section-toggle svg,
+  .utc-shell .registration-pilot .registration-note summary svg {
+    transition: none;
   }
 }
 @media (forced-colors: active) {
-  .registration-pilot
-    :is(.btn, .icon-btn, .preference-number, .registration-saved-rank) {
+  .utc-shell .registration-pilot :is(.btn, .icon-btn, .preference-number, .registration-saved-rank, .registration-process-dot) {
     border: 1px solid ButtonText;
   }
-  .registration-pilot
-    :is(
-      a,
-      button,
-      input,
-      select,
-      textarea,
-      summary,
-      .preference-row
-    ):focus-visible {
+  .utc-shell .registration-pilot :is(a, button, input, select, textarea, summary, .preference-row):focus-visible {
     outline-color: Highlight;
+  }
+}
+@media print {
+  .utc-shell .registration-pilot .registration-footer {
+    position: static;
+    box-shadow: none;
   }
 }

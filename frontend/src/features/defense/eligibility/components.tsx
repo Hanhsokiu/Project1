@@ -8,13 +8,19 @@ import {
   EligibilityDecisionSchema,
   EligibilityReviewSchema,
 } from "@doan/shared";
+import { FieldRow } from "../../review-groups/guidance-ui";
+import { Facts } from "../../review-groups/workflow-detail";
 import {
+  Actions,
   Button,
   Card,
   Empty,
   Field,
   Notice,
-} from "../../../shared/components/kit";
+  Reasons,
+  StatePill,
+  Table,
+} from "../defense-ui";
 
 export const eligibilityLabels: Record<string, string> = {
   CONFIRMED: "GVHD đồng ý",
@@ -69,32 +75,42 @@ export function EligibilityRows({
   select,
   chosen,
   toggle,
+  selectable = true,
+  selectedId,
 }: {
   items: EligibilityView[];
   select: (v: EligibilityView) => void;
   chosen: string[];
   toggle: (v: EligibilityView) => void;
+  /** Cột "Chọn chốt" chỉ có ý nghĩa với Khoa; các vai trò khác chỉ xem. */
+  selectable?: boolean;
+  selectedId?: string;
 }) {
   if (!items.length)
     return <Empty title="Không có hồ sơ trong phạm vi/bộ lọc" />;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr>
-            <th>Chọn chốt</th>
-            <th>Sinh viên</th>
-            <th>Đề tài / GVHD</th>
-            <th>UC17 / PDF</th>
-            <th>Kiểm tra chứng cứ</th>
-            <th>Quyết định Khoa</th>
-            <th>Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((v) => (
-            <tr key={v.termStudentId}>
-              <td>
+    <Table label="Danh sách hồ sơ xét điều kiện bảo vệ">
+      <thead>
+        <tr>
+          {selectable && <th>Chọn chốt</th>}
+          <th>Sinh viên</th>
+          <th>Đề tài / GVHD</th>
+          <th>GVHD xác nhận / PDF</th>
+          <th>Kiểm tra chứng cứ</th>
+          <th>Quyết định Khoa</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((v) => (
+          <tr
+            key={v.termStudentId}
+            className={
+              selectedId === v.termStudentId ? "is-selected" : undefined
+            }
+          >
+            {selectable && (
+              <td data-label="Chọn chốt" className="dfn-cell-check">
                 <input
                   type="checkbox"
                   aria-label={`Chọn ${v.studentCode}`}
@@ -103,58 +119,106 @@ export function EligibilityRows({
                   onChange={() => toggle(v)}
                 />
               </td>
-              <td>
-                {v.studentCode}
-                <br />
-                {v.studentName}
-              </td>
-              <td>
-                {v.title}
-                <br />
-                {v.advisor ?? "Chưa có GVHD chính thức"}
-              </td>
-              <td>
-                {eligibilityLabels[v.uc17] ?? v.uc17} /{" "}
-                {eligibilityLabels[v.pdf] ?? v.pdf}
-              </td>
-              <td>{eligibilityLabels[v.preview]}</td>
-              <td>
-                {eligibilityLabels[v.official.state]}
+            )}
+            <td data-label="Sinh viên">
+              <div>
+                <strong>{v.studentName}</strong>
+                <small>{v.studentCode}</small>
+              </div>
+            </td>
+            <td data-label="Đề tài / GVHD">
+              <div>
+                <strong>{v.title}</strong>
+                <small>{v.advisor ?? "Chưa có GVHD chính thức"}</small>
+              </div>
+            </td>
+            <td data-label="GVHD xác nhận / PDF">
+              <div className="dfn-pills">
+                <StatePill state={v.uc17}>
+                  {eligibilityLabels[v.uc17] ?? v.uc17}
+                </StatePill>
+                <StatePill state={v.pdf}>
+                  {eligibilityLabels[v.pdf] ?? v.pdf}
+                </StatePill>
+              </div>
+            </td>
+            <td data-label="Kiểm tra chứng cứ">
+              <StatePill state={v.preview}>
+                {eligibilityLabels[v.preview]}
+              </StatePill>
+            </td>
+            <td data-label="Quyết định Khoa">
+              <div>
+                <StatePill state={v.official.state}>
+                  {eligibilityLabels[v.official.state]}
+                </StatePill>
                 {["DECIDED", "FINALIZED"].includes(v.official.state) && (
-                  <>: {eligibilityLabels[v.official.status]}</>
+                  <small>{eligibilityLabels[v.official.status]}</small>
                 )}
-              </td>
-              <td>
-                <Button variant="secondary" onClick={() => select(v)}>
-                  Xem chứng cứ
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </div>
+            </td>
+            <td data-label="Chi tiết">
+              <Button variant="secondary" onClick={() => select(v)}>
+                Xem chứng cứ
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 export function EligibilityEvidence({ view: v }: { view: EligibilityView }) {
   return (
-    <Card title={`${v.studentCode} — ${v.studentName}`}>
-      <p>
-        {v.title} · GVHD: {v.advisor ?? "Chưa xác minh"}
-      </p>
-      <p>
-        Kiểm tra chứng cứ: {eligibilityLabels[v.preview]}. Quyết định Khoa:{" "}
-        {eligibilityLabels[v.official.state]}.
-      </p>
-      <p>
-        PDF: {eligibilityLabels[v.pdf] ?? v.pdf}. GVHD:{" "}
-        {eligibilityLabels[v.uc17] ?? v.uc17}. Phiên bản hồ sơ xét: {v.revision}
-        .
-      </p>
+    <Card
+      title={`${v.studentCode} — ${v.studentName}`}
+      description="Các chứng cứ hệ thống đã kiểm tra cho hồ sơ này."
+    >
+      <p className="dfn-lead">{v.title}</p>
+      <Facts
+        items={[
+          { label: "GVHD", value: v.advisor ?? "Chưa xác minh" },
+          {
+            label: "Kiểm tra chứng cứ",
+            value: (
+              <StatePill state={v.preview}>
+                {eligibilityLabels[v.preview]}
+              </StatePill>
+            ),
+          },
+          {
+            label: "Quyết định Khoa",
+            value: (
+              <StatePill state={v.official.state}>
+                {eligibilityLabels[v.official.state]}
+              </StatePill>
+            ),
+          },
+          {
+            label: "PDF đồ án",
+            value: (
+              <StatePill state={v.pdf}>
+                {eligibilityLabels[v.pdf] ?? v.pdf}
+              </StatePill>
+            ),
+          },
+          {
+            label: "GVHD xác nhận",
+            value: (
+              <StatePill state={v.uc17}>
+                {eligibilityLabels[v.uc17] ?? v.uc17}
+              </StatePill>
+            ),
+          },
+          { label: "Phiên bản hồ sơ xét", value: v.revision },
+        ]}
+      />
+      <h3>Các mục đã kiểm tra</h3>
       <ul>
         {v.checks.map((c) => (
           <li key={c.key}>
-            {eligibilityLabels[c.state]} — {c.message}
+            <StatePill state={c.state}>{eligibilityLabels[c.state]}</StatePill>{" "}
+            {c.message}
           </li>
         ))}
       </ul>
@@ -176,10 +240,12 @@ export function EligibilityEvidence({ view: v }: { view: EligibilityView }) {
       )}
       {v.official.reason && <p>Lý do Khoa: {v.official.reason}</p>}
       {v.downstream && (
-        <Notice>
+        <Notice tone="success">
           Hồ sơ đã chốt và chứng cứ còn hiệu lực tại lần kiểm tra này.
         </Notice>
       )}
+      <h3>Lịch sử thao tác của Khoa</h3>
+      {!v.history.length && <p>Chưa có thao tác nào của Khoa.</p>}
       <ul aria-label="Lịch sử Khoa">
         {v.history.map((h) => (
           <li key={h.id}>
@@ -209,13 +275,18 @@ export function EligibilityCommandForm({
     [error, setError] = useState("");
   const blocks = view.actionBlockers[action];
   return (
-    <Card title="Khoa kiểm tra và quyết định">
-      <p>
-        Chứng cứ đầy đủ chỉ là kết quả kiểm tra. Chỉ Khoa có quyền quyết định và
-        chốt.
-      </p>
-      <label>
-        Thao tác
+    <Card
+      title="Khoa kiểm tra và quyết định"
+      description="Chứng cứ đầy đủ chỉ là kết quả kiểm tra. Chỉ Khoa có quyền quyết định và chốt."
+    >
+      <Field
+        label="Thao tác"
+        hint={
+          action === "review"
+            ? "Ghi lại kết quả kiểm tra chứng cứ và nguồn xác minh học vụ (nếu có)."
+            : "Quyết định của Khoa về việc sinh viên có được bảo vệ hay không."
+        }
+      >
         <select
           value={action}
           onChange={(e) => {
@@ -226,12 +297,12 @@ export function EligibilityCommandForm({
           <option value="review">Kiểm tra / xác minh học vụ</option>
           <option value="decide">Quyết định của Khoa</option>
         </select>
-      </label>
-      {blocks.length > 0 && (
-        <Notice>
-          {blocks.map((b) => eligibilityLabels[b] ?? b).join("; ")}
-        </Notice>
-      )}
+      </Field>
+      <Reasons
+        values={blocks}
+        translate={(b) => eligibilityLabels[b] ?? b}
+        title="Chưa thể thao tác vì"
+      />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -289,43 +360,52 @@ export function EligibilityCommandForm({
             </Field>
           ) : (
             <>
-              <Field label="Nguồn học vụ đã được duyệt (để trống nếu chưa xác minh)">
-                <select name="source">
-                  <option value="">Không thêm chứng cứ học vụ</option>
-                  {view.policy?.academicSources.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Số văn bản / tham chiếu chứng cứ">
-                <input name="reference" maxLength={4000} />
-              </Field>
-              <Field label="Kết luận nguồn học vụ">
-                <select name="academicOutcome">
-                  <option value="PASS">Đạt</option>
-                  <option value="FAIL">Không đạt</option>
-                </select>
-              </Field>
-              <Field label="Có hiệu lực từ">
-                <input name="effectiveFrom" type="datetime-local" />
-              </Field>
-              <Field label="Hết hiệu lực">
-                <input name="validUntil" type="datetime-local" />
-              </Field>
+              <FieldRow>
+                <Field label="Nguồn học vụ đã được duyệt (để trống nếu chưa xác minh)">
+                  <select name="source">
+                    <option value="">Không thêm chứng cứ học vụ</option>
+                    {view.policy?.academicSources.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Số văn bản / tham chiếu chứng cứ">
+                  <input name="reference" maxLength={4000} />
+                </Field>
+              </FieldRow>
+              <FieldRow>
+                <Field label="Kết luận nguồn học vụ">
+                  <select name="academicOutcome">
+                    <option value="PASS">Đạt</option>
+                    <option value="FAIL">Không đạt</option>
+                  </select>
+                </Field>
+                <span aria-hidden="true" />
+              </FieldRow>
+              <FieldRow>
+                <Field label="Có hiệu lực từ">
+                  <input name="effectiveFrom" type="datetime-local" />
+                </Field>
+                <Field label="Hết hiệu lực">
+                  <input name="validUntil" type="datetime-local" />
+                </Field>
+              </FieldRow>
             </>
           )}
-          <Button type="submit">
-            {pending
-              ? "Đang lưu…"
-              : action === "review"
-                ? "Lưu kiểm tra"
-                : "Lưu quyết định Khoa"}
-          </Button>
+          <Actions>
+            <Button type="submit">
+              {pending
+                ? "Đang lưu…"
+                : action === "review"
+                  ? "Lưu kiểm tra"
+                  : "Lưu quyết định Khoa"}
+            </Button>
+          </Actions>
         </fieldset>
       </form>
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
     </Card>
   );
 }

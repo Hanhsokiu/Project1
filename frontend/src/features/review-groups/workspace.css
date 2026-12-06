@@ -416,3 +416,4005 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ───────── Nhóm "Đề cương & xét duyệt": thanh quy trình, khung trống, danh sách hồ sơ ─────────
+ * Chỉ áp dụng trong khung .wf-page của 4 trang: Nhóm duyệt, Xét duyệt, Tra cứu đề cương, Chốt hồ sơ.
+ */
+.workflow-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.workflow-content .wf-page {
+  min-width: 0;
+}
+.workflow-content .wf-page .ux-stages {
+  margin-bottom: 18px;
+}
+.workflow-content .wf-block {
+  margin-bottom: 18px;
+}
+.workflow-content .wf-inline-link {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Giai đoạn xét duyệt */
+.utc-shell .workflow-content .wf-phase {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wf-phase-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #e8f0ff;
+  color: #1a63e0;
+}
+.workflow-content .wf-phase-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.workflow-content .wf-phase-body strong {
+  font-size: 15px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wf-phase-body small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+
+/* Bảng lọc: tiêu đề, nút lọc nhanh, ô tìm kiếm */
+.utc-shell .workflow-content .wf-page .rg-panel-heading {
+  padding: 18px 22px;
+}
+.utc-shell .workflow-content .wf-page .rg-panel-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.utc-shell .workflow-content .wf-page .rg-panel-heading p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .workflow-content .wf-page .rg-panel-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.workflow-content .wf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 22px 2px;
+}
+.utc-shell .workflow-content .wf-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--utc-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.utc-shell .workflow-content .wf-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-style: dashed;
+}
+.utc-shell .workflow-content .wf-chip-toggle.is-active {
+  border-style: solid;
+}
+.utc-shell .workflow-content .wf-chip:hover {
+  background: #f2f6ff;
+  border-color: #9db8e6;
+}
+.utc-shell .workflow-content .wf-chip.is-active {
+  border-color: #0a3d85;
+  background: var(--m-navy);
+  color: #fff;
+}
+.utc-shell .workflow-content .wf-chip:focus-visible {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.utc-shell .workflow-content .wf-page .workflow-filterbar {
+  padding: 14px 22px 18px;
+}
+.workflow-content .wf-page .workflow-filter-search input,
+.workflow-content .wf-page form.search-input input {
+  font-size: 14px;
+}
+
+/* Cửa sổ vừa (khoảng 760–1180px): giữ cột đủ rộng để bảng cuộn ngang trong khung, thay vì bị bóp từng chữ */
+@media (min-width: 761px) {
+  .workflow-content .wf-page .rg-table-scroll > table {
+    min-width: 880px;
+  }
+}
+.workflow-content .wf-page .rg-table-scroll th:nth-child(2) {
+  min-width: 170px;
+}
+.workflow-content .wf-page .rg-member-count {
+  white-space: nowrap;
+}
+/* Bảng dữ liệu: chữ đủ lớn để đọc */
+.utc-shell .workflow-content .wf-page table th {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #3d5073;
+  background: #f3f7fd;
+}
+.utc-shell .workflow-content .wf-page table td {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .workflow-content .wf-page table td strong {
+  color: var(--m-navy-deep);
+  font-size: 14.5px;
+}
+.utc-shell .workflow-content .wf-page table td small {
+  font-size: 12.5px;
+}
+.utc-shell .workflow-content .wf-page .rg-table-action {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.utc-shell .workflow-content .wf-page .rg-stat-top {
+  font-size: 13px;
+}
+.utc-shell .workflow-content .wf-page .rg-stat-note {
+  font-size: 12.5px;
+}
+.utc-shell .workflow-content .wf-page .rg-group-cell a {
+  font-size: 14.5px;
+}
+.utc-shell .workflow-content .wf-page .rg-group-cell small {
+  font-size: 12.5px;
+}
+.utc-shell .workflow-content .wf-page .rg-round-badge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+.workflow-content .wf-page .rg-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
+
+/* Danh sách hồ sơ dạng thẻ (Tra cứu đề cương, Chốt hồ sơ) */
+.workflow-content .wf-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .workflow-content .wf-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.utc-shell .workflow-content .wf-item:hover {
+  border-color: var(--m-line-strong);
+  box-shadow: var(--m-shadow);
+}
+.workflow-content .wf-item-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 14px;
+  font-weight: 700;
+}
+.workflow-content .wf-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wf-item-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wf-item-meta {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wf-item-side {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.workflow-content .wf-version {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--utc-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.utc-shell .workflow-content .wf-item-action {
+  flex: none;
+  min-height: 40px;
+  padding-inline: 14px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+/* Khung trống có hướng dẫn */
+.utc-shell .workflow-content .wf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 34px;
+  border: 1px dashed var(--m-line-strong);
+  border-radius: var(--m-radius);
+  background: linear-gradient(180deg, #fff 0%, #f6f9ff 100%);
+  text-align: center;
+}
+.workflow-content .wf-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 16px;
+  border-radius: 22px;
+  background: #e8f0ff;
+  color: #1a63e0;
+  box-shadow: 0 12px 24px -14px rgb(27 85 196 / 55%);
+}
+.workflow-content .wf-empty h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+  text-wrap: balance;
+}
+.workflow-content .wf-empty-text {
+  max-width: 580px;
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wf-checks {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 660px);
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.workflow-content .wf-check {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.workflow-content .wf-check-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.workflow-content .wf-check-ok .wf-check-mark {
+  background: #e3f6ea;
+  color: #0f5a2a;
+}
+.workflow-content .wf-check-todo .wf-check-mark {
+  background: #fff1cf;
+  color: #7a4a00;
+}
+.workflow-content .wf-check-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.workflow-content .wf-check-body strong {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wf-check-body small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .workflow-content .wf-check-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #edf3ff;
+  color: var(--m-navy) !important;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.utc-shell .workflow-content .wf-check-link:hover {
+  background: #dfe9ff;
+}
+.workflow-content .wf-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.workflow-content .wf-empty-note {
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--utc-text-secondary);
+}
+
+/* Đang tải: khung xương thay cho dòng chữ trơ */
+.utc-shell .workflow-content .wf-loading {
+  padding: 22px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: #fff;
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+}
+.workflow-content .wf-skeleton {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.workflow-content .wf-skeleton i {
+  display: block;
+  height: 54px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #eef2f9 25%, #f7f9fd 50%, #eef2f9 75%);
+  background-size: 200% 100%;
+  animation: wf-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes wf-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workflow-content .wf-skeleton i {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .utc-shell .workflow-content .wf-item {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .workflow-content .wf-item-main {
+    flex-basis: calc(100% - 62px);
+  }
+  .workflow-content .wf-item-side {
+    justify-content: flex-start;
+    flex: 1 1 auto;
+  }
+  .utc-shell .workflow-content .wf-item-action {
+    width: 100%;
+    justify-content: center;
+  }
+  .utc-shell .workflow-content .wf-phase {
+    flex-wrap: wrap;
+  }
+  .workflow-content .wf-chips {
+    padding-inline: 16px;
+  }
+  .utc-shell .workflow-content .wf-page .workflow-filterbar {
+    padding-inline: 16px;
+  }
+  .workflow-content .wf-check {
+    flex-wrap: wrap;
+  }
+  .workflow-content .wf-check-body {
+    flex-basis: calc(100% - 48px);
+  }
+  .utc-shell .workflow-content .wf-check-link {
+    margin-left: 44px;
+  }
+  .utc-shell .workflow-content .wf-empty {
+    padding: 30px 16px 26px;
+  }
+}
+
+/* ═════════ Trang chi tiết: Hồ sơ / phân công · Mở đề cương và lịch sử · Xem hồ sơ chính thức ═════════ */
+.utc-shell .workflow-content .wd-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.utc-shell .workflow-content .wd-page .ux-stages {
+  margin-bottom: 0;
+}
+.utc-shell .workflow-content .wd-page .wd-card,
+.utc-shell .workflow-content .wd-page .rg-panel {
+  margin-bottom: 0;
+}
+
+/* Nút quay lại */
+.utc-shell .workflow-content .wd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  color: var(--m-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.utc-shell .workflow-content .wd-back:hover {
+  background: #eaf1ff;
+}
+.utc-shell .workflow-content .wd-back:focus-visible {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+
+/* Khung tiêu đề */
+.utc-shell .workflow-content .wd-hero {
+  padding: 22px 24px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: linear-gradient(180deg, #fff 0%, #f6f9ff 100%);
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wd-hero-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.workflow-content .wd-hero-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 18px;
+  font-weight: 700;
+}
+.workflow-content .wd-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wd-hero .workflow-eyebrow {
+  margin-bottom: 6px;
+}
+.workflow-content .wd-hero h1 {
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-hero-sub {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-hero-sub strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-hero-badges {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.workflow-content .wd-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px 24px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--m-line);
+}
+.workflow-content .wd-fact dt {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-fact dd {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+
+/* Bố cục 2 cột: nội dung chính + cột thao tác/lịch sử */
+.workflow-content .wd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 392px);
+  gap: 20px;
+  align-items: start;
+}
+.workflow-content .wd-main {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.workflow-content .wd-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+/* Cột thao tác bám theo khi cuộn (đọc đề cương bên trái, quyết định bên phải) — chỉ khi màn hình đủ rộng và đủ cao. */
+@media (min-width: 1101px) and (min-height: 720px) {
+  .workflow-content .wd-aside {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100vh - 104px);
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+  }
+}
+
+/* Thẻ nội dung */
+.utc-shell .workflow-content .wd-card {
+  min-width: 0;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wd-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #edf1f8;
+}
+.workflow-content .wd-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e8f0ff;
+  color: #1a63e0;
+}
+.workflow-content .wd-card-title {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wd-card-title h2 {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-card-title p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-card-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.workflow-content .wd-card-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+.utc-shell .workflow-content .wd-card-warn {
+  border-color: #f0d48a;
+}
+.workflow-content .wd-card-warn .wd-card-icon {
+  background: #fff3d1;
+  color: #9a5b00;
+}
+.utc-shell .workflow-content .wd-card-success {
+  border-color: #b9e6c4;
+}
+.workflow-content .wd-card-success .wd-card-icon {
+  background: #e3f6ea;
+  color: #1f7a45;
+}
+
+/* Nhãn viên thuốc, ghi chú, gợi ý */
+.workflow-content .wd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef2f8;
+  color: var(--utc-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.workflow-content .wd-chip-info {
+  background: var(--utc-blue-100);
+  color: var(--utc-blue-700);
+}
+.workflow-content .wd-chip-success {
+  background: #e9f8ee;
+  color: #0f5a2a;
+}
+.workflow-content .wd-chip-warn {
+  background: #fff3d1;
+  color: #7a4a00;
+}
+.workflow-content .wd-chip-danger {
+  background: #fff1f2;
+  color: #9c1f2b;
+}
+.workflow-content .wd-note {
+  padding: 14px 16px;
+  border: 1px dashed var(--m-line-strong);
+  border-radius: 12px;
+  background: #fafcff;
+  color: var(--utc-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.workflow-content .wd-help {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-bullets {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.workflow-content .wd-id {
+  overflow-wrap: anywhere;
+  opacity: 0.85;
+}
+
+/* Lời nhắc việc cần làm */
+.workflow-content .wd-next {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid #cddffb;
+  border-radius: 16px;
+  background: #e8f0ff;
+  color: #14306a;
+}
+.workflow-content .wd-next-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1a63e0;
+}
+.workflow-content .wd-next-body {
+  min-width: 0;
+}
+.workflow-content .wd-next-body strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.workflow-content .wd-next-body p {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.workflow-content .wd-next-body a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workflow-content .wd-next-warn {
+  border-color: #f0d48a;
+  background: #fff6dc;
+  color: #7a4a00;
+}
+.workflow-content .wd-next-warn .wd-next-icon {
+  color: #b87400;
+}
+.workflow-content .wd-next-success {
+  border-color: #b9e6c4;
+  background: #e9f8ee;
+  color: #0f5a2a;
+}
+.workflow-content .wd-next-success .wd-next-icon {
+  color: #1f9d55;
+}
+
+/* Chọn nhóm duyệt dạng thẻ */
+.workflow-content .wd-choices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 3px;
+}
+/* Chỉ khi có rất nhiều nhóm mới cuộn riêng trong danh sách. */
+.workflow-content .wd-choices.is-long {
+  max-height: 440px;
+  overflow-y: auto;
+}
+.workflow-content .wd-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1.5px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.workflow-content .wd-choice:hover:not(.is-disabled) {
+  border-color: #8fb0ea;
+  background: #f7faff;
+}
+.workflow-content .wd-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.workflow-content .wd-choice-dot {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: 2px solid #9fb3d6;
+  border-radius: 50%;
+  background: #fff;
+}
+.workflow-content .wd-choice.is-selected {
+  border-color: #1a63e0;
+  background: #eef4ff;
+  box-shadow: 0 0 0 3px rgb(27 85 196 / 12%);
+}
+.workflow-content .wd-choice.is-selected .wd-choice-dot {
+  border-color: #1a63e0;
+  background: radial-gradient(circle, #1a63e0 0 42%, #fff 47%);
+}
+.workflow-content .wd-choice input:focus-visible ~ .wd-choice-dot {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.workflow-content .wd-choice.is-disabled {
+  background: #f6f8fc;
+  cursor: not-allowed;
+}
+.workflow-content .wd-choice.is-disabled input {
+  cursor: not-allowed;
+}
+.workflow-content .wd-choice.is-disabled .wd-choice-body > strong {
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-choice-body {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+.workflow-content .wd-choice-body > strong {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-choice-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.workflow-content .wd-choice-stat {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #f1f6fd;
+}
+.workflow-content .wd-choice.is-selected .wd-choice-stat {
+  background: #fff;
+}
+.workflow-content .wd-choice-stat b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-choice-stat > span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-choice-stat.is-good b {
+  color: #0f5a2a;
+}
+.workflow-content .wd-choice-stat.is-bad b {
+  color: #9c1f2b;
+}
+.workflow-content .wd-choice-body > small {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #9c1f2b;
+}
+
+/* Ô nhập có nhãn */
+.workflow-content .wd-field {
+  display: grid;
+  gap: 6px;
+}
+.workflow-content .wd-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+
+/* Thanh thao tác ở cuối thẻ: dính đáy khi thẻ dài */
+.workflow-content .wd-actionbar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px 16px;
+  border-top: 1px solid #edf1f8;
+  border-radius: 0 0 16px 16px;
+  background: rgb(255 255 255 / 95%);
+  backdrop-filter: blur(6px);
+}
+.workflow-content .wd-actionbar .btn {
+  justify-content: center;
+  width: 100%;
+}
+.workflow-content .wd-hint {
+  min-height: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-hint strong {
+  color: var(--m-navy-deep);
+}
+
+/* Nội dung đề cương như một văn bản */
+.workflow-content .wd-doc {
+  display: grid;
+}
+.workflow-content .wd-doc-section {
+  padding: 16px 0;
+  border-top: 1px solid #edf1f8;
+}
+.workflow-content .wd-doc-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.workflow-content .wd-doc-section:last-of-type {
+  padding-bottom: 0;
+}
+.workflow-content .wd-doc-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-doc-no,
+.workflow-content .wd-milestone-no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.workflow-content .wd-doc-text {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-doc-empty {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-doc-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #1d2c4d;
+}
+.workflow-content .wd-doc-foot {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #edf1f8;
+  font-size: 12px;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-milestones {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-content .wd-milestones li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fbfcff;
+}
+.workflow-content .wd-milestones li > div {
+  min-width: 0;
+}
+.workflow-content .wd-milestones strong {
+  font-size: 14.5px;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-milestone-time {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-milestone-out {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1d2c4d;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Dòng thời gian */
+.workflow-content .wd-timeline {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-content .wd-tl-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+.workflow-content .wd-tl-item:last-child {
+  padding-bottom: 0;
+}
+.workflow-content .wd-tl-item::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 0;
+  left: 8px;
+  width: 2px;
+  background: #e3eaf6;
+}
+.workflow-content .wd-tl-item:last-child::before {
+  display: none;
+}
+.workflow-content .wd-tl-dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: #c6d4ec;
+  box-shadow: 0 0 0 2px #c6d4ec;
+}
+.workflow-content .wd-tl-active .wd-tl-dot {
+  background: #1a63e0;
+  box-shadow: 0 0 0 2px #8fb0ea;
+}
+.workflow-content .wd-tl-done .wd-tl-dot {
+  background: #1f9d55;
+  box-shadow: 0 0 0 2px #9fd8b5;
+}
+.workflow-content .wd-tl-warn .wd-tl-dot {
+  background: #e3a50a;
+  box-shadow: 0 0 0 2px #f0d48a;
+}
+.workflow-content .wd-tl-body {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wd-tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.workflow-content .wd-tl-title {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-tl-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.workflow-content .wd-tl-title a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workflow-content .wd-tl-meta {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-tl-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #1d2c4d;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Thông tin kỹ thuật thu gọn */
+.workflow-content .wd-tech {
+  padding: 2px 16px;
+  border: 1px dashed var(--m-line-strong);
+  border-radius: 12px;
+  background: #fafcff;
+}
+.workflow-content .wd-tech summary {
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--utc-text-secondary);
+  cursor: pointer;
+}
+.workflow-content .wd-tech-note {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-tech dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-bottom: 14px;
+}
+.workflow-content .wd-tech dt {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-tech dd {
+  margin: 2px 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: #1d2c4d;
+}
+
+/* Tablet & điện thoại */
+@media (max-width: 1100px) {
+  .workflow-content .wd-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wd-layout-aside-first > .wd-aside {
+    order: -1;
+  }
+}
+@media (max-width: 767px) {
+  .utc-shell .workflow-content .wd-hero {
+    padding: 18px 16px;
+  }
+  .workflow-content .wd-hero-top {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .workflow-content .wd-hero-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+  }
+  .workflow-content .wd-hero-main {
+    flex-basis: calc(100% - 64px);
+  }
+  .workflow-content .wd-hero-badges {
+    justify-content: flex-start;
+    flex-basis: 100%;
+  }
+  .workflow-content .wd-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+  .workflow-content .wd-card-head {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+  /* Phần chip bên phải (ngày giờ, số lượng…) tự xuống dòng khi tiêu đề không đủ chỗ */
+  .workflow-content .wd-card-title {
+    flex: 1 1 150px;
+  }
+  .workflow-content .wd-card-body {
+    padding: 16px;
+  }
+  .workflow-content .wd-actionbar {
+    /* Nhường chỗ cho thanh điều hướng dưới (cố định) của điện thoại */
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px 16px;
+    box-shadow: 0 -10px 18px -14px rgb(8 32 80 / 28%);
+  }
+  .workflow-content .wd-next {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .workflow-content .wd-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═════════ Mở đề cương và lịch sử ═════════ */
+/* Cột phụ chỉ là lịch sử tham khảo: cuộn theo trang như bình thường, không bám theo. */
+.workflow-content .wd-layout-flow > .wd-aside {
+  position: static;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.workflow-content .wd-anchor {
+  scroll-margin-top: 88px;
+}
+.workflow-content .wd-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+/* Thông báo lỗi/kết quả ở đầu khung: chừa chỗ cho thanh đầu trang khi tự cuộn tới. */
+.workflow-content .wd-notices {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 92px;
+}
+.workflow-content .wd-notices:empty {
+  display: none;
+}
+.workflow-content .wd-notice-actions {
+  margin-top: 10px;
+}
+
+/* Ô nhập đề cương */
+.workflow-content .wd-fields {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-content .wd-label.has-no {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+}
+.workflow-content .wd-field-hint {
+  margin-top: -2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-field-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-field textarea,
+.workflow-content .wd-field input,
+.workflow-content .wd-field select {
+  width: 100%;
+}
+.workflow-content .wd-sched {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fafcff;
+}
+.workflow-content .wd-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workflow-content .wd-ms-list {
+  display: grid;
+  gap: 12px;
+}
+.workflow-content .wd-ms-list > h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-ms-edit {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.workflow-content .wd-ms-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workflow-content .wd-ms-head strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-ms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.workflow-content .wd-ms-grid .wd-field.is-wide {
+  grid-column: 1 / -1;
+}
+.utc-shell .workflow-content .btn.wd-remove {
+  min-height: 36px;
+  padding: 6px 12px;
+  color: #9c1f2b;
+  font-size: 13px;
+}
+.utc-shell .workflow-content .btn.wd-add {
+  justify-self: start;
+}
+
+/* Hàng nút ở thanh thao tác (nhiều nút) */
+.workflow-content .wd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workflow-content .wd-actionbar .wd-actions .btn {
+  flex: 1 1 170px;
+  width: auto;
+}
+
+/* Góp ý của giảng viên */
+.workflow-content .wd-fb {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .wd-fb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.workflow-content .wd-fb-kind {
+  font-size: 13.5px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-fb-author {
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-fb-author strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-fb-text {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid #f0b429;
+  border-radius: 4px 10px 10px 4px;
+  background: #fff8e5;
+  color: #4a3500;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-fb-reply {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef4ff;
+}
+.workflow-content .wd-fb-reply p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Thao tác nhỏ trong dòng thời gian, phân trang */
+.workflow-content .wd-tl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+}
+.workflow-content .wd-tl-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.workflow-content .wd-tl-action:hover {
+  color: var(--primary-hover, var(--primary));
+}
+.workflow-content .wd-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f8;
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-pager > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* So sánh hai phiên bản */
+.workflow-content .wd-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workflow-content .wd-diff {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-content .wd-diff-item {
+  overflow: hidden;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.workflow-content .wd-diff-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf1f8;
+  background: #f6f9ff;
+}
+.workflow-content .wd-diff-field strong {
+  font-size: 14px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-diff-field code {
+  font-size: 11.5px;
+  color: var(--utc-text-muted);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-diff-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workflow-content .wd-diff-col {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+.workflow-content .wd-diff-col > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.workflow-content .wd-diff-col > p {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-diff-before {
+  background: #fff7f7;
+}
+.workflow-content .wd-diff-before > span {
+  color: #9c1f2b;
+}
+.workflow-content .wd-diff-after {
+  border-left: 1px solid #edf1f8;
+  background: #f3fbf6;
+}
+.workflow-content .wd-diff-after > span {
+  color: #0f5a2a;
+}
+
+/* Thay đổi trạng thái đề cương */
+.workflow-content .wd-life-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workflow-content .wd-life-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #f0d48a;
+  border-radius: 14px;
+  background: #fffdf5;
+}
+.workflow-content .wd-life-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.utc-shell .workflow-content .btn.wd-btn-amber {
+  border-color: #b45309;
+  background: #b45309;
+  color: #fff;
+}
+.utc-shell .workflow-content .btn.wd-btn-amber:hover:not(:disabled) {
+  background: #92400e;
+}
+
+@media (max-width: 767px) {
+  .workflow-content .wd-range,
+  .workflow-content .wd-compare,
+  .workflow-content .wd-ms-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wd-sched {
+    padding: 14px;
+  }
+  .workflow-content .wd-diff-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wd-diff-after {
+    border-top: 1px solid #edf1f8;
+    border-left: 0;
+  }
+  .workflow-content .wd-life-buttons .btn {
+    flex: 1 1 140px;
+  }
+  /* Hai nút Lưu nháp / Gửi duyệt nằm cùng một hàng để thanh dính đáy thấp hơn. */
+  .workflow-content .wd-actionbar .wd-actions .btn {
+    flex-basis: 128px;
+    padding-inline: 10px;
+  }
+}
+
+/* ═════════ Xem hồ sơ chính thức ═════════ */
+.workflow-content .wd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Tiến trình 4 bước của hồ sơ */
+.utc-shell .workflow-content .wd-track-card {
+  overflow: hidden;
+}
+.workflow-content .wd-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 20px 20px 22px;
+  list-style: none;
+}
+.workflow-content .wd-track-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 14px;
+}
+/* Đoạn nối từ chấm của bước này sang chấm của bước kế tiếp */
+.workflow-content .wd-track-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: 8px;
+  left: 42px;
+  height: 2px;
+  border-radius: 2px;
+  background: #dfe7f5;
+}
+.workflow-content .wd-track-step.is-done:not(:last-child)::after {
+  background: #1f9d55;
+}
+.workflow-content .wd-track-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #c6d4ec;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--utc-text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+.workflow-content .wd-track-step.is-done .wd-track-dot {
+  border-color: #1f9d55;
+  background: #1f9d55;
+  color: #fff;
+}
+.workflow-content .wd-track-step.is-current .wd-track-dot {
+  border-color: #1a63e0;
+  background: #1a63e0;
+  color: #fff;
+  box-shadow: 0 0 0 4px #dce8fd;
+}
+.workflow-content .wd-track-text {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+.workflow-content .wd-track-text > strong {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-track-step.is-todo .wd-track-text > strong {
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-track-text > span:first-of-type {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-track-flag {
+  display: inline-flex;
+  margin-top: 3px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Bản in như một tờ giấy */
+.utc-shell .workflow-content .wd-card-paper .wd-card-body {
+  padding: 20px;
+  background: #f1f5fb;
+  border-radius: 0 0 16px 16px;
+}
+.workflow-content .wd-paper {
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  max-width: 820px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 30px 34px 26px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(8 32 80 / 8%),
+    0 12px 28px -18px rgb(8 32 80 / 35%);
+}
+.workflow-content .wd-paper-head {
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--m-navy-deep);
+  text-align: center;
+}
+.workflow-content .wd-paper-kicker {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-paper-head h3 {
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-paper-people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workflow-content .wd-paper-box {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  background: #fbfcff;
+}
+.workflow-content .wd-paper-box h3 {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-paper-name {
+  margin: 4px 0 10px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-paper-box dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.workflow-content .wd-paper-box dl > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+  gap: 8px;
+}
+.workflow-content .wd-paper-box dt {
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-paper-box dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1d2c4d;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-paper-body {
+  min-width: 0;
+}
+.workflow-content .wd-paper-sign {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 4px;
+}
+.workflow-content .wd-sign-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 112px;
+  padding: 10px 12px;
+  border: 1px dashed var(--m-line-strong);
+  border-radius: 8px;
+  text-align: center;
+}
+.workflow-content .wd-sign-box strong {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-sign-box span {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-paper-note {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--utc-text-muted);
+}
+
+/* Các thao tác trong thẻ "Việc có thể làm" */
+.workflow-content .wd-action {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fbfcff;
+}
+.workflow-content .wd-action > strong {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-action .btn {
+  justify-content: center;
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* Khung "Lớp/ngành" */
+.workflow-content .wd-form {
+  display: grid;
+  gap: 14px;
+}
+.workflow-content .wd-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.workflow-content .wd-form .btn {
+  justify-content: center;
+  width: 100%;
+}
+.workflow-content .wd-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fafcff;
+  color: #1d2c4d;
+  font-size: 13.5px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.workflow-content .wd-confirm input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #1a63e0;
+}
+.workflow-content .wd-confirm.is-checked {
+  border-color: #9fd8b5;
+  background: #e9f8ee;
+  color: #0f5a2a;
+}
+.workflow-content .wd-readlines {
+  display: grid;
+  gap: 8px;
+}
+.workflow-content .wd-readlines > p {
+  padding: 10px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  background: #fbfcff;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1d2c4d;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-readlines > p.wd-wait {
+  border-color: #f0d48a;
+  background: #fff6dc;
+  font-size: 13.5px;
+  color: #7a4a00;
+}
+
+/* Các bản chốt chính thức */
+.workflow-content .wd-fin {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #b9e6c4;
+  border-radius: 14px;
+  background: #fbfefc;
+}
+.workflow-content .wd-fin.is-old {
+  border-color: var(--m-line);
+  background: #f8fafd;
+}
+.workflow-content .wd-fin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.workflow-content .wd-fin-head h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wd-fin.is-old .wd-fin-head h3 {
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wd-fin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+.workflow-content .wd-fin-facts dt {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wd-fin-facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-fin-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1f5fb;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1d2c4d;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wd-fin-view > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.workflow-content .wd-fin-view > summary::-webkit-details-marker {
+  display: none;
+}
+.workflow-content .wd-fin-view > summary::before {
+  content: "▸";
+  font-size: 12px;
+}
+.workflow-content .wd-fin-view[open] > summary::before {
+  content: "▾";
+}
+.workflow-content .wd-fin-view > summary:hover {
+  background: #eaf1ff;
+}
+.workflow-content .wd-fin-view > summary:focus-visible {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.workflow-content .wd-fin-view[open] > .wd-paper {
+  margin-top: 14px;
+}
+.workflow-content .wd-fin .btn {
+  justify-self: start;
+}
+
+/* Cột nội dung hẹp (điện thoại, hoặc màn hình vừa đủ hai cột): tiến trình xếp dọc */
+@media (max-width: 767px), (min-width: 1101px) and (max-width: 1359px) {
+  .workflow-content .wd-track {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 18px;
+  }
+  .workflow-content .wd-track-step {
+    flex-direction: row;
+    gap: 12px;
+    padding: 0 0 16px;
+  }
+  .workflow-content .wd-track-step:last-child {
+    padding-bottom: 0;
+  }
+  .workflow-content .wd-track-step:not(:last-child)::after {
+    top: 36px;
+    right: auto;
+    bottom: 4px;
+    left: 15px;
+    width: 2px;
+    height: auto;
+  }
+}
+
+/* Màn hình một cột: tiến trình và thông báo lên trước thao tác, rồi mới tới nội dung hồ sơ */
+@media (max-width: 1100px) {
+  .workflow-content .wd-layout-dossier > .wd-main {
+    display: contents;
+  }
+  .workflow-content .wd-layout-dossier > .wd-main > * {
+    order: 4;
+  }
+  .workflow-content .wd-layout-dossier > .wd-main > .wd-track-card {
+    order: 1;
+  }
+  .workflow-content .wd-layout-dossier > .wd-main > .wd-notices {
+    order: 2;
+  }
+  .workflow-content .wd-layout-dossier > .wd-aside {
+    order: 3;
+  }
+}
+
+/* Điện thoại: tờ giấy và thẻ gọn lại */
+@media (max-width: 767px) {
+  /* Nút "Tải lại" xuống dòng riêng để phần mô tả không bị ép hẹp */
+  .workflow-content .wd-track-card .wd-card-head {
+    flex-wrap: wrap;
+  }
+  .workflow-content .wd-track-card .wd-card-title {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .workflow-content .wd-track-card .wd-card-aside {
+    flex: 1 1 100%;
+  }
+  .workflow-content .wd-track-card .wd-card-aside .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .utc-shell .workflow-content .wd-card-paper .wd-card-body {
+    padding: 12px;
+  }
+  .workflow-content .wd-paper {
+    gap: 18px;
+    padding: 20px 16px 18px;
+  }
+  .workflow-content .wd-paper-people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wd-paper-sign {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workflow-content .wd-sign-box {
+    min-height: 96px;
+  }
+  .workflow-content .wd-fin {
+    padding: 14px;
+  }
+  .workflow-content .wd-fin .btn {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
+
+/* ═════════ Nhóm "Hướng dẫn & báo cáo tuần" (khối dùng chung: guidance-ui.tsx) ═════════ */
+
+/* Thanh công cụ: chọn đợt, lọc */
+.workflow-content .wg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 14px 22px 18px;
+}
+.workflow-content .wg-toolbar.is-flat {
+  padding: 0;
+}
+.workflow-content .wg-field {
+  display: grid;
+  flex: 0 1 220px;
+  gap: 6px;
+  min-width: min(100%, 180px);
+}
+.workflow-content .wg-field.is-grow {
+  flex: 1 1 260px;
+  max-width: 560px;
+}
+.workflow-content .wg-field-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-field select,
+.workflow-content .wg-field input {
+  width: 100%;
+  min-width: 0;
+}
+.workflow-content .wg-req {
+  color: #c1313f;
+}
+.workflow-content .wg-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workflow-content .wg-search {
+  flex: 1 1 260px;
+  min-width: min(100%, 200px);
+}
+.workflow-content .wg-panel-body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 22px 22px;
+}
+.workflow-content .wg-panel-body > .wd-pager {
+  margin-top: 4px;
+}
+
+/* Khung nhắc việc / cảnh báo gọn */
+.workflow-content .wg-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #cddffb;
+  border-radius: 14px;
+  background: #eef4ff;
+  color: #14306a;
+}
+.workflow-content .wg-callout-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1a63e0;
+}
+.workflow-content .wg-callout-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.workflow-content .wg-callout-body > strong {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.workflow-content .wg-callout-text {
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-callout-text a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workflow-content .wg-callout-text ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.workflow-content .wg-callout-warn {
+  border-color: #f0d48a;
+  background: #fff6dc;
+  color: #7a4a00;
+}
+.workflow-content .wg-callout-warn .wg-callout-icon {
+  color: #b87400;
+}
+.workflow-content .wg-callout-success {
+  border-color: #b9e6c4;
+  background: #e9f8ee;
+  color: #0f5a2a;
+}
+.workflow-content .wg-callout-success .wg-callout-icon {
+  color: #1f9d55;
+}
+.workflow-content .wg-callout-danger {
+  border-color: #f2c0c4;
+  background: #fff1f2;
+  color: #8f1d29;
+}
+.workflow-content .wg-callout-danger .wg-callout-icon {
+  color: #c1313f;
+}
+
+/* Số liệu */
+.workflow-content .wg-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.workflow-content .wg-metrics.wg-metrics-wide {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.workflow-content .wg-metrics.wg-metrics-dense {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+.utc-shell .workflow-content .wg-metric {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-left: 4px solid #c6d4ec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wg-metric-info {
+  border-left-color: #1a63e0 !important;
+}
+.workflow-content .wg-metric-success {
+  border-left-color: #1f9d55 !important;
+}
+.workflow-content .wg-metric-warn {
+  border-left-color: #e3a50a !important;
+}
+.workflow-content .wg-metric-danger {
+  border-left-color: #d64550 !important;
+}
+.workflow-content .wg-metric-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-metric-value {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--m-navy-deep);
+  font-variant-numeric: tabular-nums;
+}
+.workflow-content .wg-metric-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wg-bar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e6edf8;
+}
+.workflow-content .wg-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #1a63e0, #2f8cff);
+}
+.workflow-content .wg-bar-line {
+  display: grid;
+  gap: 8px;
+}
+.workflow-content .wg-bar-line > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-bar-line strong {
+  color: var(--m-navy-deep);
+}
+
+/* Danh sách việc cần làm trước khi gửi */
+.workflow-content .wg-checklist {
+  width: 100%;
+  margin: 0;
+}
+.workflow-content .wg-checklist .wf-check {
+  padding: 10px 12px;
+}
+
+/* Việc (nhiệm vụ) dạng thẻ */
+.workflow-content .wg-tasks {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .workflow-content .wg-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 15px 18px 15px 20px;
+  border: 1px solid var(--m-line);
+  border-left: 5px solid #c6d4ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.utc-shell .workflow-content .wg-task:hover {
+  border-color: var(--m-line-strong);
+  box-shadow: var(--m-shadow);
+}
+.workflow-content .wg-task.is-active {
+  border-left-color: #1a63e0 !important;
+}
+.workflow-content .wg-task.is-done {
+  border-left-color: #1f9d55 !important;
+}
+.workflow-content .wg-task.is-warn {
+  border-left-color: #e3a50a !important;
+}
+.workflow-content .wg-task.is-overdue {
+  border-left-color: #d64550 !important;
+}
+.workflow-content .wg-task-main {
+  min-width: 0;
+}
+.workflow-content .wg-task-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-task-meta {
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-task-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.workflow-content .wg-task-foot {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-task-foot b {
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.utc-shell .workflow-content .wg-task .btn {
+  min-height: 38px;
+  padding-inline: 14px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+/* Tuần báo cáo */
+.workflow-content .wg-weeks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.utc-shell .workflow-content .wg-week {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wg-week-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.workflow-content .wg-week-no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 17px;
+  font-weight: 700;
+}
+.workflow-content .wg-week.is-open .wg-week-no {
+  background: #e3f6ea;
+  color: #0f5a2a;
+}
+.workflow-content .wg-week.is-draft .wg-week-no {
+  background: #fff1cf;
+  color: #7a4a00;
+}
+.workflow-content .wg-week.is-locked .wg-week-no {
+  background: #eef2f8;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-week-title {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wg-week-title h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-week-title p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-week-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.workflow-content .wg-week-list > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.workflow-content .wg-week-list dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wg-week-list dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-week-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-week-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.utc-shell .workflow-content .wg-week-actions .btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.workflow-content .wg-week-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #f0d48a;
+  border-radius: 12px;
+  background: #fffdf5;
+}
+.workflow-content .wg-week-form .wd-actions {
+  justify-content: flex-end;
+}
+
+/* Bảng dữ liệu: dòng dễ đọc, gọn trên điện thoại (dùng cùng responsive-table) */
+.workflow-content .wg-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wg-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.utc-shell .workflow-content .wg-table th {
+  padding: 13px 16px;
+  background: #f3f7fd;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #3d5073;
+  white-space: nowrap;
+}
+.utc-shell .workflow-content .wg-table td {
+  padding: 14px 16px;
+  border-top: 1px solid #edf1f8;
+  font-size: 14px;
+  line-height: 1.5;
+  vertical-align: top;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-table tbody tr:hover td {
+  background: #fafcff;
+}
+.workflow-content .wg-table td strong {
+  display: block;
+  font-size: 14.5px;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-table td small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-table td .wd-chip + .wd-chip {
+  margin-left: 4px;
+}
+.workflow-content .wg-cell-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.utc-shell .workflow-content .wg-cell-links .btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.workflow-content .wg-table-empty {
+  padding: 28px 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+@media (min-width: 761px) {
+  .workflow-content .wg-table {
+    min-width: 760px;
+  }
+}
+
+/* Nộp báo cáo: các ô tải tệp */
+.workflow-content .wg-uploads {
+  display: grid;
+  gap: 14px;
+}
+.workflow-content .wg-upload {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1.5px dashed var(--m-line-strong);
+  border-radius: 14px;
+  background: #fafcff;
+}
+.workflow-content .wg-upload.is-ready {
+  border-style: solid;
+  border-color: #9fd8b5;
+  background: #f4fbf7;
+}
+.workflow-content .wg-upload-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.workflow-content .wg-upload-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e8f0ff;
+  color: #1a63e0;
+}
+.workflow-content .wg-upload.is-ready .wg-upload-icon {
+  background: #e3f6ea;
+  color: #1f7a45;
+}
+.workflow-content .wg-upload-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-upload-rule {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-upload input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  font-size: 13.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-upload input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--m-navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.workflow-content .wg-file {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+}
+.workflow-content .wg-file-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.workflow-content .wg-file-name {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-file progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #1a63e0;
+}
+.workflow-content .wg-file-err {
+  color: #9c1f2b;
+}
+
+/* Lịch sử các lần nộp / nội dung báo cáo */
+.workflow-content .wg-report {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.workflow-content .wg-report > div {
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 3px solid #d7e3f8;
+}
+.workflow-content .wg-report dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-report dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-report dd.is-empty {
+  font-style: italic;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wg-version {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wg-version.is-current {
+  border-color: #8fb0ea;
+  box-shadow: 0 0 0 3px rgb(27 85 196 / 10%);
+}
+.workflow-content .wg-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.workflow-content .wg-version-head h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-version-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-version-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.utc-shell .workflow-content .wg-version-files .btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-version-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-version-meta strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-versions {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.workflow-content .wg-version-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5f8fd;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-version-report > summary {
+  padding: 4px 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1a55c4;
+  cursor: pointer;
+}
+.workflow-content .wg-version-report[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* Nộp báo cáo: hạn nộp, quy định, thông báo lỗi dưới ô nhập */
+.workflow-content .wg-deadline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-card-foot {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #edf1f8;
+}
+.workflow-content .wg-card-foot .wd-hint {
+  margin: 0;
+}
+.utc-shell .workflow-content .wg-card-foot .btn {
+  justify-content: center;
+  width: 100%;
+}
+.workflow-content .wg-actionbar-stack > .wd-hint {
+  flex: 1 1 100%;
+}
+.workflow-content .wg-actionbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+.utc-shell .workflow-content .wg-actionbar-buttons > .btn {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.workflow-content .wg-field-error {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #9c1f2b;
+}
+.workflow-content .wd-layout.wg-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Chọn kết quả đánh giá dạng thẻ */
+.workflow-content .wg-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-content .wg-choice {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.workflow-content .wg-choice:hover {
+  border-color: #8fb0ea;
+  background: #f7faff;
+}
+.workflow-content .wg-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.workflow-content .wg-choice:focus-within {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.workflow-content .wg-choice strong {
+  font-size: 15px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-choice span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-choice.is-selected.is-pass {
+  border-color: #1f9d55;
+  background: #e9f8ee;
+  box-shadow: 0 0 0 3px rgb(31 157 85 / 14%);
+}
+.workflow-content .wg-choice.is-selected.is-revision {
+  border-color: #e3a50a;
+  background: #fff6dc;
+  box-shadow: 0 0 0 3px rgb(227 165 10 / 18%);
+}
+.workflow-content .wg-choice.is-selected.is-fail {
+  border-color: #d64550;
+  background: #fff1f2;
+  box-shadow: 0 0 0 3px rgb(214 69 80 / 14%);
+}
+.workflow-content .wg-choice.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Bố cục form nhiều phần trong một thẻ */
+.workflow-content .wg-form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.workflow-content .wg-form > fieldset {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-content .wg-actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .wg-actionbar > .wd-hint {
+  flex: 1 1 260px;
+  min-height: 0;
+  margin: 0;
+}
+.workflow-content .wg-actionbar > .btn {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.workflow-content .wg-group-title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #edf1f8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--utc-text-muted);
+}
+.workflow-content .wg-links {
+  display: grid;
+  gap: 8px;
+}
+.utc-shell .workflow-content .wg-links .btn,
+.utc-shell .workflow-content .wg-links a.btn {
+  justify-content: center;
+  width: 100%;
+}
+.workflow-content .wg-danger-zone {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #f2c0c4;
+  border-radius: 14px;
+  background: #fffafa;
+}
+.workflow-content .wg-danger-zone > summary {
+  font-size: 14px;
+  font-weight: 700;
+  color: #9c1f2b;
+  cursor: pointer;
+}
+.workflow-content .wg-danger-zone[open] > summary {
+  margin-bottom: 12px;
+}
+.utc-shell .workflow-content .btn.wg-btn-danger {
+  border-color: #c1313f;
+  background: #c1313f;
+  color: #fff;
+}
+.utc-shell .workflow-content .btn.wg-btn-danger:hover:not(:disabled) {
+  background: #9c1f2b;
+}
+
+/* Thông báo */
+.workflow-content .wg-notices {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .workflow-content .wg-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.utc-shell .workflow-content .wg-notice.is-unread {
+  border-color: #8fb0ea;
+  background: #f4f8ff;
+}
+.workflow-content .wg-notice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef2f8;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-notice.is-unread .wg-notice-icon {
+  background: #dce8fd;
+  color: #1a63e0;
+}
+.workflow-content .wg-notice-body {
+  flex: 1;
+  min-width: 0;
+}
+.workflow-content .wg-notice-body h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-notice-text {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-notice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.utc-shell .workflow-content .wg-notice-foot .btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .workflow-content .wg-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wg-metrics.wg-metrics-wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .workflow-content .wg-actionbar > .btn {
+    flex: 1 1 100%;
+  }
+  .workflow-content .wg-actionbar-buttons {
+    flex-direction: column;
+    width: 100%;
+    margin-left: 0;
+  }
+  .utc-shell .workflow-content .wg-actionbar-buttons > .btn {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .workflow-content .wg-toolbar {
+    padding-inline: 16px;
+  }
+  .workflow-content .wg-field {
+    flex: 1 1 100%;
+  }
+  .workflow-content .wg-panel-body {
+    padding-inline: 16px;
+  }
+  .workflow-content .wg-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .utc-shell .workflow-content .wg-task {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 14px 14px 16px;
+  }
+  .workflow-content .wg-task-side {
+    justify-content: flex-start;
+  }
+  .utc-shell .workflow-content .wg-task .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .workflow-content .wg-weeks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wg-metrics,
+  .workflow-content .wg-metrics.wg-metrics-wide,
+  .workflow-content .wg-metrics.wg-metrics-dense {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Số ô lẻ: ô cuối trải hết hàng để không bỏ trống nửa dòng. */
+  .workflow-content .wg-metrics > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .workflow-content .wg-notice {
+    flex-wrap: wrap;
+  }
+  .workflow-content .wg-notice-body {
+    flex-basis: calc(100% - 56px);
+  }
+  .workflow-content .wg-table-wrap {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .workflow-content .wg-table tbody tr {
+    margin-bottom: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--m-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--m-shadow-sm);
+  }
+  .workflow-content .wg-table tbody tr:last-child {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--m-line);
+  }
+  .utc-shell .workflow-content .wg-table td {
+    padding: 7px 0;
+    border-top: 0;
+    font-size: 13.5px;
+  }
+  .workflow-content .wg-table tbody tr:hover td {
+    background: transparent;
+  }
+  .utc-shell .workflow-content .wg-cell-links .btn {
+    height: auto;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+/* Nút bấm nhanh trong khung tiêu đề, ô chọn dạng công tắc */
+.workflow-content .wg-hero-actions {
+  margin-top: 18px;
+}
+.utc-shell .workflow-content .wg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--utc-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.workflow-content .wg-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--m-navy);
+}
+.utc-shell .workflow-content .wg-toggle:hover {
+  background: #f2f6ff;
+  border-color: #9db8e6;
+}
+.utc-shell .workflow-content .wg-toggle.is-on {
+  border-color: #0a3d85;
+  background: #e8f0ff;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-toggle:focus-within {
+  outline: 2px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+
+/* Nhận xét báo cáo, nhật ký, thông báo: các chi tiết nhỏ dùng chung */
+.workflow-content .wg-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-inline-link {
+  font-weight: 600;
+  color: #1a55c4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.workflow-content .wg-callout-line {
+  display: block;
+  margin-top: 6px;
+}
+.utc-shell .workflow-content .wg-callout-line .btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+}
+.workflow-content .wg-task-foot .wg-inline-link {
+  margin-left: auto;
+}
+.workflow-content .wg-choice strong {
+  padding-right: 28px;
+}
+.workflow-content .wg-choice-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1f9d55;
+  color: #fff;
+  pointer-events: none;
+}
+.workflow-content .wg-choice.is-revision .wg-choice-check {
+  background: #d99a06;
+}
+.workflow-content .wg-choice.is-fail .wg-choice-check {
+  background: #d64550;
+}
+.workflow-content .wg-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f8;
+}
+.workflow-content .wg-form-foot > .wd-hint {
+  flex: 1 1 240px;
+  min-height: 0;
+  margin: 0;
+}
+.workflow-content .wg-snapshots {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.workflow-content .wg-snapshots.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workflow-content .wg-snapshot {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fafcff;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1d2c4d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workflow-content .wg-snapshot h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-snapshot-time {
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-history-entry {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid #edf1f8;
+}
+.workflow-content .wg-history-entry:first-of-type {
+  border-top: 0;
+}
+@media (max-width: 767px) {
+  .workflow-content .wg-snapshots.is-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .wg-task-foot .wg-inline-link {
+    margin-left: 0;
+  }
+}
+
+/* ═════════ Xác nhận bảo vệ / Báo cáo cuối kỳ ═════════ */
+.workflow-content .fd-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.workflow-content .fd-layout.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workflow-content .fd-aside .wd-card-head {
+  padding: 14px 16px;
+}
+.workflow-content .fd-aside .wd-card-body {
+  padding: 12px;
+}
+.workflow-content .fd-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.utc-shell .workflow-content .fd-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.utc-shell .workflow-content .fd-person:hover:not(:disabled) {
+  border-color: #8fb0ea;
+  background: #f7faff;
+}
+.utc-shell .workflow-content .fd-person.is-selected {
+  border-color: #1a63e0;
+  background: #f2f7ff;
+  box-shadow: 0 0 0 3px rgb(26 99 224 / 12%);
+}
+.utc-shell .workflow-content .fd-person:focus-visible {
+  outline: 3px solid var(--utc-blue-600);
+  outline-offset: 2px;
+}
+.utc-shell .workflow-content .fd-person:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.workflow-content .fd-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e8f0ff;
+  color: #1a4fa6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.workflow-content .fd-avatar.is-large {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+.workflow-content .fd-person.is-selected .fd-avatar {
+  background: #1a63e0;
+  color: #fff;
+}
+.workflow-content .fd-person-main {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.workflow-content .fd-person-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .fd-person-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+
+/* Đầu hồ sơ đang xem */
+.utc-shell .workflow-content .fd-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--m-shadow-sm);
+}
+.workflow-content .fd-record-main {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.workflow-content .fd-record-main h2 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--m-navy-deep);
+  overflow-wrap: anywhere;
+}
+.workflow-content .fd-record-main p {
+  margin-top: 2px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .fd-record-links {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #edf1f8;
+}
+.workflow-content .fd-notices {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.workflow-content .fd-notices:empty {
+  display: none;
+}
+
+/* Tiến trình: nộp PDF → nhận xét, điểm → quyết định */
+.workflow-content .fd-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-content .fd-track-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.workflow-content .fd-track-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #eef2fa;
+  color: #5a6b8c;
+  font-size: 13px;
+  font-weight: 700;
+}
+.workflow-content .fd-track-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.workflow-content .fd-track-body strong {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--m-navy-deep);
+}
+.workflow-content .fd-track-body small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .fd-track-item.is-done {
+  border-color: #b9e3c8;
+  background: #f6fcf8;
+}
+.workflow-content .fd-track-item.is-done .fd-track-mark {
+  background: #e3f6ea;
+  color: #0f5a2a;
+}
+.workflow-content .fd-track-item.is-current {
+  border-color: #8fb0ea;
+  background: #f7faff;
+  box-shadow: 0 0 0 3px rgb(26 99 224 / 10%);
+}
+.workflow-content .fd-track-item.is-current .fd-track-mark {
+  background: #1a63e0;
+  color: #fff;
+}
+.workflow-content .fd-track-item.is-warn {
+  border-color: #f0d48a;
+  background: #fffaf0;
+}
+.workflow-content .fd-track-item.is-warn .fd-track-mark {
+  background: #fff1cf;
+  color: #7a4a00;
+}
+.workflow-content .fd-track-item.is-bad {
+  border-color: #f2c0c4;
+  background: #fff6f7;
+}
+.workflow-content .fd-track-item.is-bad .fd-track-mark {
+  background: #ffe3e5;
+  color: #9c1f2b;
+}
+
+/* PDF cuối, kết quả của GVHD, tiêu chí chấm */
+.workflow-content .fd-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .fd-window strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .fd-result {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.workflow-content .fd-result > p {
+  margin: 0;
+}
+.workflow-content .fd-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.workflow-content .fd-score span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .fd-score strong {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--m-navy-deep);
+  font-variant-numeric: tabular-nums;
+}
+.workflow-content .fd-score small {
+  margin-left: 2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--utc-text-muted);
+}
+.workflow-content .fd-rubric {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fafcff;
+}
+.workflow-content .fd-rubric .wd-hint {
+  margin: 0;
+}
+.workflow-content .fd-subhead {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .wg-choices.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .workflow-content .fd-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Danh sách sinh viên nằm trên hồ sơ: giới hạn chiều cao để không đẩy hồ sơ xuống quá xa */
+  .workflow-content .fd-people {
+    max-height: 340px;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 767px) {
+  .workflow-content .fd-track,
+  .workflow-content .wg-choices.is-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .utc-shell .workflow-content .fd-record {
+    padding: 14px 16px;
+  }
+  .utc-shell .workflow-content .fd-record-links .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* ═════════ Nhóm "Bảo vệ & chấm điểm" (khối dùng chung: defense/defense-ui.tsx) ═════════ */
+
+.workflow-content .dfn-page {
+  gap: 18px;
+}
+.workflow-content .dfn-anchor {
+  scroll-margin-top: 88px;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Hướng dẫn nhanh cho người mới */
+.workflow-content .dfn-guide {
+  border: 1px solid #cddffb;
+  border-radius: 14px;
+  background: #f4f8ff;
+}
+.workflow-content .dfn-guide > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+  cursor: pointer;
+  list-style: none;
+}
+.workflow-content .dfn-guide > summary::-webkit-details-marker {
+  display: none;
+}
+.workflow-content .dfn-guide > summary svg {
+  flex: none;
+  color: #2563c9;
+}
+.workflow-content .dfn-guide-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 16px 14px 40px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-guide-body ol,
+.workflow-content .dfn-guide-body ul {
+  margin: 0;
+  padding-left: 22px;
+}
+.workflow-content .dfn-guide-body ol {
+  list-style: decimal;
+}
+.workflow-content .dfn-guide-body ul {
+  list-style: disc;
+}
+.workflow-content .dfn-guide-body li + li {
+  margin-top: 4px;
+}
+.workflow-content .dfn-guide-body p {
+  margin: 0;
+}
+
+/* Chữ trong thẻ nội dung */
+.workflow-content .dfn-card .wd-card-body {
+  gap: 14px;
+}
+.workflow-content .dfn-card .wd-card-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .dfn-card .wd-card-body p strong,
+.workflow-content .dfn-card .wd-card-body li strong {
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body .dfn-lead {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body h3 {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #edf1f8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #3d5073;
+}
+.workflow-content .dfn-card .wd-card-body ul:not([class]),
+.workflow-content .dfn-card .wd-card-body ol:not([class]) {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-card .wd-card-body ul:not([class]) ul,
+.workflow-content .dfn-card .wd-card-body li > form {
+  margin-top: 8px;
+}
+.workflow-content .dfn-card .wd-card-body ul[aria-label] {
+  list-style: none;
+  padding-left: 0;
+}
+.workflow-content .dfn-card .wd-card-body ul[aria-label] > li {
+  padding: 10px 14px;
+  border-left: 3px solid #cddffb;
+  border-radius: 0 10px 10px 0;
+  background: #f8faff;
+}
+.workflow-content .dfn-card .wd-card-body form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.workflow-content .dfn-card .wd-card-body form.dfn-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.workflow-content .dfn-card .wd-card-body fieldset > .btn,
+.workflow-content .dfn-card .wd-card-body fieldset > button {
+  justify-self: start;
+}
+.workflow-content .dfn-card .wd-card-body fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.workflow-content .dfn-card .wd-card-body legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body textarea {
+  min-height: 100px;
+}
+.workflow-content .dfn-card .wd-card-body details {
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fafcff;
+}
+.workflow-content .dfn-card .wd-card-body details > summary {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-navy-deep);
+  cursor: pointer;
+}
+.workflow-content .dfn-card .wd-card-body details > p {
+  margin-top: 8px;
+}
+.workflow-content .dfn-card .wd-card-body output {
+  font-weight: 700;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-card .wd-card-body ol > li > .btn {
+  margin-left: 10px;
+}
+
+/* Hàng nút thao tác */
+.workflow-content .dfn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.utc-shell .workflow-content .dfn-actions > .btn {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+/* Khối một thao tác: nút + lý do chưa bấm được ngay dưới nút */
+.workflow-content .dfn-action-item {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-action-item > .btn {
+  justify-self: start;
+}
+
+/* Ô tích chọn dạng thẻ */
+.workflow-content .dfn-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.workflow-content .dfn-check:hover:not(.is-disabled) {
+  border-color: #8fb0ea;
+}
+.workflow-content .dfn-check:has(input:checked) {
+  border-color: #8fb0ea;
+  background: #f3f7ff;
+}
+.workflow-content .dfn-check.is-disabled {
+  cursor: not-allowed;
+  background: #f7f8fb;
+}
+.workflow-content .dfn-check > input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.workflow-content .dfn-check-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--utc-text-secondary);
+  overflow-wrap: anywhere;
+}
+.workflow-content .dfn-check-body strong {
+  font-size: 14.5px;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-check-body small {
+  font-size: 13px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-check-list {
+  display: grid;
+  gap: 10px;
+}
+
+/* Hàng chọn giảng viên / chức vụ trong biểu mẫu hội đồng */
+.workflow-content .dfn-member {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-member label {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--m-navy-deep);
+}
+.workflow-content .dfn-member select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Cặp "ô nhập + nút" trên cùng một hàng (lý do gỡ / phân sinh viên) */
+.workflow-content .dfn-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.workflow-content .dfn-inline-form > input,
+.workflow-content .dfn-inline-form > label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* Thẻ ứng viên (sinh viên chờ phân hội đồng) */
+.workflow-content .dfn-candidate {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.workflow-content .dfn-candidate-head {
+  display: grid;
+  gap: 4px;
+}
+
+/* Số liệu và tiêu chí chấm điểm */
+.workflow-content .dfn-criteria {
+  display: grid;
+  gap: 14px;
+}
+.workflow-content .dfn-criterion {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 14px;
+  background: #fbfcff;
+}
+.workflow-content .dfn-criterion .wd-field-label {
+  font-size: 14px;
+}
+.workflow-content .dfn-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #b9e6c4;
+  border-radius: 14px;
+  background: #f1fbf4;
+  font-size: 14px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .dfn-total strong,
+.workflow-content .dfn-total output {
+  font-size: 22px;
+  font-weight: 700;
+  color: #17652d;
+}
+
+/* Cột chọn / hành động trong bảng */
+.workflow-content .wg-table td.dfn-cell-check {
+  width: 56px;
+}
+.workflow-content .wg-table td p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--utc-text-secondary);
+}
+.workflow-content .wg-table tr.is-selected td {
+  background: #f3f7ff;
+}
+
+@media (max-width: 760px) {
+  .workflow-content .dfn-member {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workflow-content .dfn-guide-body {
+    padding-left: 16px;
+  }
+  .utc-shell .workflow-content .dfn-action-item > .btn,
+  .utc-shell .workflow-content .dfn-actions > .btn {
+    width: 100%;
+  }
+  .workflow-content .dfn-inline-form > .btn {
+    width: 100%;
+  }
+}
+.workflow-content .dfn-card .wd-facts {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.workflow-content .dfn-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

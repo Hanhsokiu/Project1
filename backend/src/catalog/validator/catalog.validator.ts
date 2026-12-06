@@ -5,7 +5,11 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 import type { CatalogQuery } from "../dto/catalog.dto";
+import { StudentDirectoryQuerySchema } from "@doan/shared";
 export class CatalogInputValidator {
+  static studentDirectory(raw: Record<string, unknown>) {
+    return this.parse(StudentDirectoryQuerySchema, raw);
+  }
   static parse<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
     const result = schema.safeParse(value);
     if (!result.success)
@@ -22,7 +26,8 @@ export class CatalogInputValidator {
   static query(raw: Record<string, unknown>): CatalogQuery {
     const schema = z.object({
       page: z.coerce.number().int().min(1).default(1),
-      pageSize: z.coerce.number().int().min(1).max(100).default(10),
+      // Up to 500 rows per page (see term.dto.ts); 1000+ is still rejected.
+      pageSize: z.coerce.number().int().min(1).max(500).default(10),
       search: z.string().max(200).optional(),
       termId: z.string().uuid().optional(),
       trainingSystemId: z.string().uuid().optional(),

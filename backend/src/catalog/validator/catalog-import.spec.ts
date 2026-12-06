@@ -7,7 +7,8 @@ import {
   type ImportValidationContext,
 } from "./import-row.validator";
 import { ImportConfirmationValidator } from "./import-confirmation.validator";
-import { ImportFileParser } from "../service/import-file.parser";
+import { ImportFileParser, decodeCsv } from "../service/import-file.parser";
+import type { StudentImportRow } from "../dto/catalog.dto";
 const context: ImportValidationContext = {
   trainingSystem: { id: "sys1", code: "CQ", name: "Chính quy" },
   threshold: 2,
@@ -193,6 +194,154 @@ describe("ImportRowValidator", () => {
     );
   });
 });
+describe("ImportRowValidator GPA parsing", () => {
+  it.each([
+    ["3.20", 3.2],
+    ["3,20", 3.2],
+    [" 3,5 ", 3.5],
+    [3.2, 3.2],
+    ["4", 4],
+  ])("reads %s as %s", (input, expected) => {
+    expect(ImportRowValidator.parseGpa(input)).toBe(expected);
+  });
+  it("treats a blank cell as no GPA and keeps garbage invalid", () => {
+    expect(ImportRowValidator.parseGpa("")).toBeNull();
+    expect(ImportRowValidator.parseGpa("   ")).toBeNull();
+    expect(ImportRowValidator.parseGpa(undefined)).toBeNull();
+    expect(Number.isNaN(ImportRowValidator.parseGpa("3,2,1"))).toBe(true);
+    expect(Number.isNaN(ImportRowValidator.parseGpa("ba"))).toBe(true);
+  });
+  it("accepts a decimal comma through the full row validation and still range-checks it", () => {
+    const ok = ImportRowValidator.validate(
+      [normalized({ ...raw, gpa: "3,20" })],
+      context,
+    )[0];
+    expect(ok.values.gpa).toBe(3.2);
+    expect(ok.errors).toEqual([]);
+    const high = ImportRowValidator.validate(
+      [normalized({ ...raw, gpa: "4,5" })],
+      context,
+    )[0];
+    expect(high.errors.map((e) => e.code)).toContain("GPA_INVALID");
+    const junk = ImportRowValidator.validate(
+      [normalized({ ...raw, gpa: "3,2,1" })],
+      context,
+    )[0];
+    expect(junk.errors.map((e) => e.code)).toContain("GPA_INVALID");
+  });
+  it("explains how to fix a numeric identifier instead of only naming the problem", () => {
+    const row = ImportRowValidator.validate(
+      [normalized({ ...raw, studentCode: 1234567 })],
+      { ...context, students: [] },
+    )[0];
+    const message = row.errors.find((e) => e.code === "CODE_MUST_BE_TEXT")?.message;
+    expect(message).toContain("Văn bản");
+    expect(message).toContain("tệp mẫu");
+  });
+});
+describe("ImportRowValidator duplicate handling (UC04)", () => {
+  const profile = {
+    fullName: "Nguyễn Văn An",
+    className: "CNTT 1",
+    majorName: "",
+    cohort: "",
+    gpa: 3.2,
+    academicEligible: true,
+    phone: null,
+    email: null,
+  };
+  const existing = (over: Record<string, unknown> = {}) => ({
+    id: "s1",
+    studentCode: raw.studentCode,
+    userId: "u1",
+    trainingSystemId: "sys1",
+    inTerm: false,
+    profile,
+    ...over,
+  });
+  const run = (value: Record<string, unknown>, student = existing()) =>
+    ImportRowValidator.validate([normalized(value)], {
+      ...context,
+      students: [student],
+    })[0];
+  it("flags a student already in this term and finds nothing to change when identical", () => {
+    const row = run(raw, existing({ inTerm: true }));
+    expect(row).toMatchObject({ action: "SKIP", inTerm: true, changes: [] });
+    expect(row.warnings).toEqual([
+      expect.objectContaining({ code: "ALREADY_IN_TERM" }),
+    ]);
+  });
+  it("lists exactly the fields an update would overwrite", () => {
+    const row = run(
+      {
+        ...raw,
+        fullName: "Nguyễn Văn Bình",
+        gpa: "3,55",
+        phone: "0912345678",
+        majorName: "Công nghệ thông tin",
+      },
+      existing({ inTerm: true }),
+    );
+    expect(row.changes).toEqual([
+      {
+        field: "fullName",
+        label: "Họ tên",
+        from: "Nguyễn Văn An",
+        to: "Nguyễn Văn Bình",
+      },
+      {
+        field: "majorName",
+        label: "Ngành",
+        from: "—",
+        to: "Công nghệ thông tin",
+      },
+      { field: "gpa", label: "GPA", from: "3.20", to: "3.55" },
+      { field: "phone", label: "Điện thoại", from: "—", to: "0912345678" },
+    ]);
+  });
+  it("does not report blank optional columns as changes because they keep the stored value", () => {
+    const row = run(
+      { ...raw, email: "", phone: "" },
+      existing({
+        inTerm: true,
+        profile: {
+          ...profile,
+          phone: "0900000000",
+          email: "a@b.vn",
+          majorName: "KTPM",
+          cohort: "K64",
+        },
+      }),
+    );
+    expect(row.changes).toEqual([]);
+  });
+  it("warns about other active terms only for students not yet in this term", () => {
+    const otherTerms = [{ code: "DA1", name: "Đợt 1", status: "IN_PROGRESS" }];
+    const row = run(raw, existing({ otherTerms }));
+    expect(row.action).toBe("UPDATE");
+    expect(row.warnings).toEqual([
+      expect.objectContaining({ code: "IN_OTHER_TERM", terms: otherTerms }),
+    ]);
+    expect(row.warnings?.[0].message).toContain("DA1");
+    const joined = run(raw, existing({ inTerm: true, otherTerms }));
+    expect(joined.warnings?.map((w) => w.code)).toEqual(["ALREADY_IN_TERM"]);
+  });
+  it("clears warnings, changes and the in-term flag carried over from an old preview", () => {
+    const stale = {
+      ...normalized(),
+      inTerm: true,
+      changes: [],
+      warnings: [{ code: "ALREADY_IN_TERM" as const, message: "cũ" }],
+    };
+    const row = ImportRowValidator.validate([stale], {
+      ...context,
+      students: [],
+    })[0];
+    expect(row.inTerm).toBeUndefined();
+    expect(row.changes).toBeUndefined();
+    expect(row.warnings).toBeUndefined();
+  });
+});
 describe("ImportConfirmationValidator", () => {
   it("accepts valid mutable terms and rejects locked, completed and unconfigured terms", () => {
     expect(() =>
@@ -238,6 +387,132 @@ describe("ImportConfirmationValidator", () => {
         "VALID_ONLY",
       ),
     ).toThrow();
+  });
+});
+describe("ImportConfirmationValidator duplicate choices", () => {
+  const row = (over: Partial<StudentImportRow>): StudentImportRow => ({
+    ...normalized(),
+    ...over,
+  });
+  const inTermRow = (changes: StudentImportRow["changes"]) =>
+    row({
+      action: "SKIP",
+      inTerm: true,
+      changes,
+      warnings: [{ code: "ALREADY_IN_TERM", message: "đã có" }],
+    });
+  const otherTermRow = row({
+    action: "UPDATE",
+    warnings: [{ code: "IN_OTHER_TERM", message: "đợt khác" }],
+  });
+  const change = [{ field: "gpa", label: "GPA", from: "3.00", to: "3.50" }];
+  it("defaults to skipping duplicates and importing students from other terms", () => {
+    expect(ImportConfirmationValidator.options(undefined)).toEqual({
+      inTerm: "SKIP",
+      otherTerm: "INCLUDE",
+    });
+    expect(ImportConfirmationValidator.options({ inTerm: undefined })).toEqual({
+      inTerm: "SKIP",
+      otherTerm: "INCLUDE",
+    });
+    expect(
+      ImportConfirmationValidator.options({ inTerm: "UPDATE", otherTerm: "SKIP" }),
+    ).toEqual({ inTerm: "UPDATE", otherTerm: "SKIP" });
+  });
+  it("rejects choices it does not know", () => {
+    expect(() => ImportConfirmationValidator.options({ inTerm: "DELETE" })).toThrow(
+      "inTerm",
+    );
+    expect(() =>
+      ImportConfirmationValidator.options({ otherTerm: "MAYBE" }),
+    ).toThrow("otherTerm");
+  });
+  it("turns a skipped duplicate into an update only when the file changes something", () => {
+    const options = { inTerm: "UPDATE", otherTerm: "INCLUDE" } as const;
+    expect(
+      ImportConfirmationValidator.resolve([inTermRow(change)], options)[0].action,
+    ).toBe("UPDATE");
+    expect(
+      ImportConfirmationValidator.resolve([inTermRow([])], options)[0].action,
+    ).toBe("SKIP");
+    expect(
+      ImportConfirmationValidator.resolve(
+        [inTermRow(change)],
+        { inTerm: "SKIP", otherTerm: "INCLUDE" },
+      )[0].action,
+    ).toBe("SKIP");
+  });
+  it("turns an update for a student in another active term into a skip when asked", () => {
+    expect(
+      ImportConfirmationValidator.resolve([otherTermRow], {
+        inTerm: "SKIP",
+        otherTerm: "SKIP",
+      })[0].action,
+    ).toBe("SKIP");
+    expect(
+      ImportConfirmationValidator.resolve([otherTermRow], {
+        inTerm: "SKIP",
+        otherTerm: "INCLUDE",
+      })[0].action,
+    ).toBe("UPDATE");
+  });
+  it("never touches rows that already have errors and does not mutate its input", () => {
+    const bad = row({
+      action: "ERROR",
+      status: "ERROR",
+      errors: [{ field: "gpa", code: "GPA_INVALID", message: "x" }],
+      warnings: [{ code: "IN_OTHER_TERM", message: "đợt khác" }],
+    });
+    const rows = [bad, inTermRow(change)];
+    const out = ImportConfirmationValidator.resolve(rows, {
+      inTerm: "UPDATE",
+      otherTerm: "SKIP",
+    });
+    expect(out[0]).toBe(bad);
+    expect(out[1].action).toBe("UPDATE");
+    expect(rows[1].action).toBe("SKIP");
+  });
+});
+describe("decodeCsv", () => {
+  const text = "studentCode,fullName\r\n001234567,Nguyễn Văn Mẫu";
+  const supportsWindows1258 = (() => {
+    try {
+      new TextDecoder("windows-1258");
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  it("reads UTF-8 with and without a byte order mark", () => {
+    expect(decodeCsv(Buffer.from("\uFEFF" + text, "utf8"))).toBe(text);
+    expect(decodeCsv(Buffer.from(text, "utf8"))).toBe(text);
+  });
+  it("reads UTF-16 files saved as Unicode text by Excel", () => {
+    const little = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(text, "utf16le"),
+    ]);
+    expect(decodeCsv(little)).toBe(text);
+    const body = Buffer.from(text, "utf16le");
+    const big = Buffer.concat([Buffer.from([0xfe, 0xff]), body.swap16()]);
+    expect(decodeCsv(big)).toBe(text);
+  });
+  // Bản Node không có đủ bảng mã (small-icu) sẽ rơi vào nhánh latin1, nên bỏ qua ca này ở đó.
+  (supportsWindows1258 ? it : it.skip)(
+    "falls back to Windows-1258 when the bytes are not valid UTF-8",
+    () => {
+      // "Nguyễn Văn Mẫu" in Windows-1258: dấu thanh là ký tự ghép riêng.
+      const ansi = Buffer.from([
+        0x4e, 0x67, 0x75, 0x79, 0xea, 0xde, 0x6e, 0x20, 0x56, 0xe3, 0x6e, 0x20,
+        0x4d, 0xe2, 0xde, 0x75,
+      ]);
+      expect(decodeCsv(ansi)).toBe("Nguyễn Văn Mẫu".normalize("NFC"));
+    },
+  );
+  it("does not choke on a stray odd byte after a UTF-16BE mark", () => {
+    expect(
+      decodeCsv(Buffer.from([0xfe, 0xff, 0x00, 0x41, 0x00])),
+    ).toBe("A");
   });
 });
 describe("ImportFileParser", () => {
@@ -296,6 +571,26 @@ describe("ImportFileParser", () => {
         buffer: Buffer.from("a"),
       }),
     ).rejects.toThrow("CSV");
+  });
+  it("reads a semicolon CSV with decimal-comma GPA saved as UTF-16 by Excel", async () => {
+    const csv =
+      "studentCode;fullName;className;gpa\r\n001234567;Nguyễn Văn Mẫu;CNTT;3,20\r\n";
+    const buffer = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from(csv, "utf16le"),
+    ]);
+    const parsed = await ImportFileParser.parse({
+      originalname: "excel.csv",
+      mimetype: "text/csv",
+      size: buffer.length,
+      buffer,
+    });
+    const row = ImportRowValidator.normalize(parsed[0], parsed[0].__sourceRow, "CQ");
+    expect(row.values).toMatchObject({
+      studentCode: "001234567",
+      fullName: "Nguyễn Văn Mẫu",
+      gpa: 3.2,
+    });
   });
   it("produces a real XLSX template that round-trips leading-zero identifiers", async () => {
     const buffer = await ImportFileParser.template("xlsx");

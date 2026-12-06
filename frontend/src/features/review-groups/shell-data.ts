@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useApiSession } from "../../shared/hooks/use-api-session";
 import { httpClient } from "../../shared/api/http-client";
 import type { DemoDb } from "../../shared/data/types";
-import { useWorkflowTerms } from "../../shared/hooks/use-workflow-terms";
+import {
+  termListStatus,
+  useWorkflowTerms,
+} from "../../shared/hooks/use-workflow-terms";
 
 // Shell metadata only. Workflow pages continue using their scoped canonical APIs;
 // displaying the shared sidebar must not require catalog/import permissions.
@@ -74,5 +77,15 @@ export function useWorkflowShellData(groups: boolean | "guidance") {
       channel: "IN_APP",
     })),
   };
-  return { data, selectionReady: !terms.isFetching, error: terms.error };
+  return {
+    data,
+    selectionReady: !terms.isFetching,
+    error: terms.error,
+    // Ô "Đợt đồ án" phải phân biệt đang tải / chưa có đợt nào / lỗi.
+    status: termListStatus(terms),
+    roles: user.roles,
+    retry: () => {
+      void terms.refetch();
+    },
+  };
 }

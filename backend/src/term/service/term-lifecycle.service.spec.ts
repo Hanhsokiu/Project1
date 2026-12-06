@@ -206,7 +206,8 @@ describe("term DTO and API shape", () => {
       page: 2,
       pageSize: 15,
     });
-    expect(termQuerySchema.safeParse({ pageSize: "101" }).success).toBe(false);
+    expect(termQuerySchema.safeParse({ pageSize: "500" }).success).toBe(true);
+    expect(termQuerySchema.safeParse({ pageSize: "501" }).success).toBe(false);
     state.officialAssignments = [
       { advisorId: "l1", registration: { studentId: "s1" } },
     ];

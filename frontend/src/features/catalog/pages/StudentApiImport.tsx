@@ -27,10 +27,31 @@ import { useWorkspace } from "../../../shared/hooks/use-workspace";
 import { downloadCsv } from "../services/import-file";
 import { importApi, type ImportJobDto } from "../services/import-api";
 import {
+  describePlan,
+  lecturerProfileLine,
+  planSummary,
+  plannedAction,
+} from "../services/import-plan";
+import {
   ImportRules,
   ImportSourceCard,
   ImportSteps,
 } from "../components/ImportSetup";
+import {
+  ImportChoicePanel,
+  ImportRowNotes,
+  INITIAL_CHOICES,
+  choicesComplete,
+  toConfirmOptions,
+  type ImportChoices,
+} from "../components/ImportReview";
+
+const ACTION_LABELS: Record<string, string> = {
+  CREATE: "Tạo mới",
+  UPDATE: "Cập nhật",
+  SKIP: "Bỏ qua",
+  ERROR: "Có lỗi",
+};
 
 export default function StudentApiImport({
   kind,
@@ -42,7 +63,10 @@ export default function StudentApiImport({
   const student = kind === "student";
   const label = student ? "sinh viên" : "giảng viên";
   const { term } = useWorkspace();
-  const action = useAction();
+  // Mỗi thao tác có trạng thái riêng để lỗi hiện đúng chỗ người dùng vừa bấm.
+  const previewAction = useAction();
+  const commitAction = useAction();
+  const reloadAction = useAction();
   const [searchParams, setSearchParams] = useSearchParams();
   const jobId = searchParams.get("job") || "";
   const [job, setJob] = useState<ImportJobDto | null>(null);
@@ -50,10 +74,21 @@ export default function StudentApiImport({
   const [historyError, setHistoryError] = useState("");
   const [historyRequest, setHistoryRequest] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  const [commitError, setCommitError] = useState("");
   const [validOnly, setValidOnly] = useState(false);
   const [errorOnly, setErrorOnly] = useState(false);
+  const [warnOnly, setWarnOnly] = useState(false);
+  const [choices, setChoices] = useState<ImportChoices>(INITIAL_CHOICES);
   const [confirm, setConfirm] = useState(false);
+  const busy =
+    previewAction.pending || commitAction.pending || reloadAction.pending;
   const completed = job?.status === "DONE" || job?.status === "PARTIAL";
+  const options = toConfirmOptions(choices);
+  // Tính lại mỗi lần vẽ: tối đa 1000 dòng nên chi phí không đáng kể.
+  const plan = job ? planSummary(job.rows, options) : null;
+  const hasWarnings = !!job?.rows.some((r) => r.warnings?.length);
+  const choicesReady = !job || choicesComplete(job.rows, choices);
   function selectJob(id?: string) {
     setSearchParams(
       (previous) => {
@@ -100,31 +135,59 @@ export default function StudentApiImport({
       active = false;
     };
   }, [jobId, term.id, historyRequest, kind, student]);
+  // Lựa chọn và lỗi xác nhận thuộc về một bản xem trước cụ thể.
+  useEffect(() => {
+    setChoices(INITIAL_CHOICES);
+    setCommitError("");
+  }, [job?.id]);
   async function preview() {
     if (!selectedFile || (student && !term.id)) return;
+    setPreviewError("");
     try {
-      const next = await action.run(() =>
+      const next = (await previewAction.run(() =>
         importApi.preview(selectedFile, term.id, kind),
-      );
-      setJob(next as ImportJobDto);
+      )) as ImportJobDto;
+      setJob(next);
       setHistoryError("");
-      selectJob((next as ImportJobDto).id);
-    } catch {
-      // useAction displays the failure; keep the current form available for correction.
+      selectJob(next.id);
+    } catch (error) {
+      // useAction đã báo bằng toast; giữ lại lỗi ngay dưới nút để người dùng sửa tệp.
+      setPreviewError(
+        (error as Error).message || "Không kiểm tra được tệp. Vui lòng thử lại.",
+      );
     }
   }
   async function commit() {
     if (!job) return;
+    setCommitError("");
     try {
-      const next = await action.run(() =>
-        importApi.confirm(job.id, validOnly ? "VALID_ONLY" : "STRICT", kind),
+      const next = await commitAction.run(() =>
+        importApi.confirm(
+          job.id,
+          validOnly ? "VALID_ONLY" : "STRICT",
+          kind,
+          student ? toConfirmOptions(choices) : undefined,
+        ),
       );
       setJob(next as ImportJobDto);
-      setConfirm(false);
-    } catch {
+    } catch (error) {
+      setCommitError(
+        (error as Error).message ||
+          "Không nhập được dữ liệu. Vui lòng thử lại.",
+      );
+    } finally {
       setConfirm(false);
     }
   }
+  const shownRows = !job
+    ? []
+    : errorOnly || warnOnly
+      ? job.rows.filter(
+          (r) =>
+            (errorOnly && r.errors.length > 0) ||
+            (warnOnly && !!r.warnings?.length),
+        )
+      : job.rows;
   return (
     <div className="import-page">
       <PageHeader
@@ -151,14 +214,21 @@ export default function StudentApiImport({
             setSelectedFile(file);
             setJob(null);
             setHistoryError("");
+            setPreviewError("");
             setValidOnly(false);
             setErrorOnly(false);
+            setWarnOnly(false);
             selectJob();
           }}
-          disabled={action.pending}
+          disabled={busy}
           requireTerm={student}
           onTemplate={(format) => {
-            action.run(() => importApi.template(format, kind)).catch(() => {});
+            setPreviewError("");
+            previewAction
+              .run(() => importApi.template(format, kind))
+              .catch((error: Error) =>
+                setPreviewError(error.message || "Không tải được tệp mẫu."),
+              );
           }}
         >
           {student && !term.id && (
@@ -174,22 +244,21 @@ export default function StudentApiImport({
               Chỉ lưu dữ liệu sau khi bạn xác nhận
             </p>
             <Button
-              disabled={
-                !selectedFile || (student && !term.id) || action.pending
-              }
-              onClick={preview} loading={action.pending}
+              disabled={!selectedFile || (student && !term.id) || busy}
+              onClick={preview}
+              loading={previewAction.pending}
             >
               <FileUp size={16} aria-hidden="true" />
-              {action.pending ? "Đang xử lý…" : "Kiểm tra tệp"}
+              {previewAction.pending ? "Đang xử lý…" : "Kiểm tra tệp"}
             </Button>
           </div>
-          {action.error && (
+          {previewError && (
             <div className="mt-4">
-              <Notice tone="danger">{action.error.message}</Notice>
+              <Notice tone="danger">{previewError}</Notice>
             </div>
           )}
         </ImportSourceCard>
-        <ImportRules kind={kind} contactsOptional />
+        <ImportRules kind={kind} contactsOptional api />
       </div>
       {historyLoading && (
         <div className="mt-6">
@@ -214,7 +283,7 @@ export default function StudentApiImport({
           </div>
         </div>
       )}
-      {job && (
+      {job && plan && (
         <div className="mt-6">
           <div className="stat-grid">
             <Stat
@@ -237,11 +306,9 @@ export default function StudentApiImport({
               value={
                 completed
                   ? job.successRows
-                  : validOnly
-                    ? job.validRows
-                    : job.invalidRows
-                      ? 0
-                      : job.validRows
+                  : validOnly || !job.invalidRows
+                    ? plan.create + plan.update
+                    : 0
               }
               icon={
                 completed ? (
@@ -275,11 +342,9 @@ export default function StudentApiImport({
             }
           >
             <DataTable
-              rows={
-                errorOnly ? job.rows.filter((r) => r.errors.length) : job.rows
-              }
+              rows={shownRows}
               searchText={(r) =>
-                `${r.rowNumber} ${r.values.studentCode || r.values.lecturerCode} ${r.values.fullName} ${r.errors.map((e) => e.message).join(" ")}`
+                `${r.rowNumber} ${r.values.studentCode || r.values.lecturerCode} ${r.values.fullName} ${r.errors.map((e) => e.message).join(" ")} ${(r.warnings ?? []).map((w) => w.message).join(" ")}`
               }
               filters={
                 <>
@@ -291,6 +356,16 @@ export default function StudentApiImport({
                     />
                     Chỉ dòng có lỗi
                   </label>
+                  {hasWarnings && (
+                    <label className="checkbox-row">
+                      <input
+                        type="checkbox"
+                        checked={warnOnly}
+                        onChange={(e) => setWarnOnly(e.target.checked)}
+                      />
+                      Chỉ dòng có cảnh báo
+                    </label>
+                  )}
                   <Button
                     variant="secondary"
                     disabled={!job.invalidRows}
@@ -329,27 +404,28 @@ export default function StudentApiImport({
                 {
                   key: "program",
                   title: student ? "Lớp / hệ / GPA" : "Bộ môn / Chỉ tiêu",
-                  render: (r) => (
-                    <div>
-                      {student ? r.values.className : r.values.departmentCode}
-                      <p>
-                        {student
-                          ? `${r.values.trainingSystemCode || "Theo đợt"} · ${r.values.gpa ?? "—"}`
-                          : `Chỉ tiêu: ${r.values.maxStudents ?? "—"} · ${r.values.researchAreas?.join("; ") || ""}`}
-                      </p>
-                    </div>
-                  ),
+                  render: (r) => {
+                    const profile = student ? "" : lecturerProfileLine(r.values);
+                    return (
+                      <div>
+                        {student ? r.values.className : r.values.departmentCode}
+                        <p>
+                          {student
+                            ? `${r.values.trainingSystemCode || "Theo đợt"} · ${r.values.gpa ?? "—"}`
+                            : `Chỉ tiêu: ${r.values.maxStudents ?? "—"} · ${r.values.researchAreas?.join("; ") || ""}`}
+                        </p>
+                        {profile && <p>{profile}</p>}
+                      </div>
+                    );
+                  },
                 },
                 {
                   key: "action",
                   title: "Thao tác",
-                  render: (r) =>
-                    ({
-                      CREATE: "Tạo mới",
-                      UPDATE: "Cập nhật",
-                      SKIP: "Bỏ qua",
-                      ERROR: "Có lỗi",
-                    })[r.action] || r.action,
+                  render: (r) => {
+                    const action = completed ? r.action : plannedAction(r, options);
+                    return ACTION_LABELS[action] || action;
+                  },
                 },
                 {
                   key: "errors",
@@ -360,22 +436,37 @@ export default function StudentApiImport({
                         {r.errors.map((e) => e.message).join("; ")}
                       </p>
                     ) : (
-                      <Badge value="PASS">
-                        {r.status === "IMPORTED"
-                          ? "Đã nhập"
-                          : r.status === "SKIPPED"
-                            ? "Đã bỏ qua"
-                            : "Hợp lệ"}
-                      </Badge>
+                      <ImportRowNotes
+                        row={r}
+                        completed={completed}
+                        options={options}
+                      />
                     ),
                 },
               ]}
             />
             <div className="p-5">
+              {student && !completed && (
+                <ImportChoicePanel
+                  rows={job.rows}
+                  choices={choices}
+                  onChange={setChoices}
+                  disabled={busy}
+                />
+              )}
+              {!completed && (
+                <p className="import-plan">
+                  <strong>Dự kiến khi xác nhận:</strong> {describePlan(plan)}
+                  {validOnly && job.invalidRows > 0
+                    ? ` · ${job.invalidRows} dòng lỗi không được nhập`
+                    : ""}
+                  .
+                </p>
+              )}
               <label className="checkbox-row">
                 <input
                   type="checkbox"
-                  disabled={completed || action.pending}
+                  disabled={completed || busy}
                   checked={validOnly}
                   onChange={(e) => setValidOnly(e.target.checked)}
                 />
@@ -385,39 +476,53 @@ export default function StudentApiImport({
                 <Button
                   disabled={
                     completed ||
-                    action.pending ||
+                    busy ||
                     !job.validRows ||
-                    (!validOnly && job.invalidRows > 0)
+                    (!validOnly && job.invalidRows > 0) ||
+                    !choicesReady
                   }
-                  onClick={() => setConfirm(true)} loading={action.pending}
+                  onClick={() => setConfirm(true)}
+                  loading={commitAction.pending}
                 >
                   <CheckCheck size={16} aria-hidden="true" />
                   Xác nhận nhập
                 </Button>
                 <Button
                   variant="secondary"
-                  disabled={action.pending}
+                  disabled={busy}
                   onClick={() =>
-                    action
+                    reloadAction
                       .run(() => importApi.get(job.id, kind))
-                      .then((next) => setJob(next as ImportJobDto))
+                      .then((next) => {
+                        setJob(next as ImportJobDto);
+                        setCommitError("");
+                      })
                       .catch(() => {})
-                  } loading={action.pending}
+                  }
+                  loading={reloadAction.pending}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
                   Tải lại kết quả
                 </Button>
               </div>
+              {commitError && (
+                <div className="import-confirm-error">
+                  <Notice tone="danger">{commitError}</Notice>
+                </div>
+              )}
             </div>
           </Card>
         </div>
       )}
-      {confirm && (
+      {confirm && job && plan && (
         <Confirm
           title={`Xác nhận nhập ${label}?`}
-          description={`Ghi ${validOnly ? job?.validRows : job?.totalRows} dòng theo kết quả kiểm tra. ${validOnly ? "Các dòng lỗi được bỏ qua." : "Toàn bộ tệp phải hợp lệ."}`}
-          pending={action.pending}
-          onClose={() => setConfirm(false)}
+          description={`Dự kiến ${describePlan(plan)}. ${validOnly ? "Các dòng lỗi được bỏ qua." : "Toàn bộ tệp phải hợp lệ."}${commitAction.pending ? " Đang ghi dữ liệu, tệp lớn có thể mất tới vài phút. Vui lòng không đóng trang." : ""}`}
+          pending={commitAction.pending}
+          onClose={() => {
+            // Yêu cầu đang chạy không hủy được, nên không cho đóng giữa chừng.
+            if (!commitAction.pending) setConfirm(false);
+          }}
           onConfirm={commit}
         />
       )}

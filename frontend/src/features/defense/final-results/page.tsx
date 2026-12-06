@@ -7,24 +7,39 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Anchored,
   Button,
-  Card,
-  Field,
+  DefensePage,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+  useDefenseRole,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import { finalResultApi as api, finalResultKeys as keys } from "./api";
 import { FinalResultRows, FinalResultDetail, resultStates } from "./components";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { keepPreviousForTerm } from "../../../shared/data/keep-previous";
+const TITLE = "Kết quả bảo vệ";
+const DESCRIPTION =
+  "Tổng hợp, xác nhận, chốt và công bố theo quy định được duyệt.";
 export function FinalResultPage() {
   return AUTH_API ? (
     <Content />
   ) : (
-    <Notice>Kết quả bảo vệ cần API và tài khoản của hệ thống nhóm.</Notice>
+    <DefensePage step="results" title={TITLE} description={DESCRIPTION}>
+      <Notice>Kết quả bảo vệ cần API và tài khoản của hệ thống nhóm.</Notice>
+    </DefensePage>
   );
 }
 function Content() {
   const u = useApiSession(),
+    { isFaculty, isLecturer } = useDefenseRole(),
     actor = u?.id ?? "",
     client = useQueryClient(),
     [params, setParams] = useSearchParams(),
@@ -41,11 +56,12 @@ function Content() {
     live = useRef(scope),
     idempotency = useRef(new Map<string, string>());
   live.current = scope;
+  const querySearch = useDebouncedValue(params.get("search") ?? "");
   const parsed = FinalResultQuerySchema.safeParse({
       termId: term,
       committeeId: params.get("committeeId") || undefined,
       state: params.get("state") || undefined,
-      search: params.get("search") ?? "",
+      search: querySearch,
       page: params.get("page") ?? 1,
       limit: 20,
     }),
@@ -66,6 +82,7 @@ function Content() {
       queryKey: q ? keys.list(actor, q) : ["final-result-invalid", actor, term],
       queryFn: () => api.list(q!),
       enabled: allowed && !!q,
+      placeholderData: keepPreviousForTerm("final-result-list", actor, term),
     }),
     detail = useQuery({
       queryKey: keys.detail(actor, term, member),
@@ -129,129 +146,164 @@ function Content() {
     n.delete("termStudentId");
     setParams(n);
   };
-  if (!allowed) return <Notice>Bạn chưa có quyền xem kết quả bảo vệ.</Notice>;
+  if (!allowed)
+    return (
+      <DefensePage step="results" title={TITLE} description={DESCRIPTION}>
+        <Notice tone="warning">Bạn chưa có quyền xem kết quả bảo vệ.</Notice>
+      </DefensePage>
+    );
   return (
-    <>
-      <PageHeader
-        title="Kết quả bảo vệ"
-        description="Tổng hợp, xác nhận, chốt và công bố theo quy định được duyệt."
-      />
+    <DefensePage
+      step="results"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={term}
+    >
+      <Guide>
+        {isFaculty ? (
+          <ol>
+            <li>Chọn đợt đồ án để xem điểm tổng hợp của từng sinh viên.</li>
+            <li>
+              Bấm “Chi tiết”, dùng “Tính thử / kiểm tra lại nguồn” để chắc chắn
+              số liệu còn đúng.
+            </li>
+            <li>
+              Khi đủ phiếu: “Hội đồng xác nhận”, rồi “Khoa chốt và khóa kết
+              quả”, cuối cùng “Công bố kết quả” cho sinh viên.
+            </li>
+          </ol>
+        ) : isLecturer ? (
+          <ol>
+            <li>
+              Chọn đợt đồ án để xem kết quả của các hội đồng bạn tham gia.
+            </li>
+            <li>
+              Bấm “Chi tiết” để xem điểm và, nếu được phân quyền, xác nhận kết
+              quả với tư cách hội đồng.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>Chọn đợt đồ án của bạn.</li>
+            <li>
+              Kết quả chỉ hiện sau khi Khoa đã công bố. Bấm “Chi tiết” để xem.
+            </li>
+          </ol>
+        )}
+      </Guide>
+      <FilterPanel
+        description="Chọn đợt rồi lọc theo hội đồng, sinh viên hoặc trạng thái."
+        badge={list.data ? `${list.data.total} hồ sơ` : undefined}
+      >
+        <TermSelect
+          value={term}
+          terms={options.data?.terms}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Hội đồng">
+          <select
+            value={params.get("committeeId") ?? ""}
+            onChange={(e) => update("committeeId", e.target.value)}
+          >
+            <option value="">Tất cả trong phạm vi</option>
+            {options.data?.committees
+              .filter((c) => c.termId === term)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code ?? c.name}
+                </option>
+              ))}
+          </select>
+        </ToolbarField>
+        <ToolbarField label="Tìm sinh viên" grow>
+          <input
+            value={params.get("search") ?? ""}
+            onChange={(e) => update("search", e.target.value)}
+          />
+        </ToolbarField>
+        <ToolbarField label="Trạng thái">
+          <select
+            value={params.get("state") ?? ""}
+            onChange={(e) => update("state", e.target.value)}
+          >
+            <option value="">Tất cả</option>
+            {Object.entries(resultStates).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </ToolbarField>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={list.isFetching || detail.isFetching}
+          onClick={() => {
+            void options.refetch();
+            void list.refetch();
+            if (member) void detail.refetch();
+          }}
+        >
+          Tải lại
+        </Button>
+      </FilterPanel>
       {(options.isLoading || list.isLoading) && (
-        <Notice>Đang tải kết quả…</Notice>
+        <Loading text="Đang tải kết quả…" />
       )}
       {[options.error, list.error, detail.error, mutation.error]
         .filter(Boolean)
         .map((e, i) => (
-          <Notice key={i}>{eligibilityError(e)}</Notice>
+          <Notice key={i} tone="danger">
+            {eligibilityError(e)}
+          </Notice>
         ))}
-      <Button
-        type="button"
-        disabled={list.isFetching || detail.isFetching}
-        onClick={() => {
-          void options.refetch();
-          void list.refetch();
-          if (member) void detail.refetch();
-        }}
-      >
-        Tải lại
-      </Button>
-      {options.data && (
-        <Card>
-          <Field label="Đợt đồ án">
-            <select
-              value={term}
-              onChange={(e) => update("termId", e.target.value)}
-            >
-              <option value="">Chọn đợt</option>
-              {options.data.terms.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.code} — {t.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Hội đồng">
-            <select
-              value={params.get("committeeId") ?? ""}
-              onChange={(e) => update("committeeId", e.target.value)}
-            >
-              <option value="">Tất cả trong phạm vi</option>
-              {options.data.committees
-                .filter((c) => c.termId === term)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code ?? c.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field label="Tìm sinh viên">
-            <input
-              value={params.get("search") ?? ""}
-              onChange={(e) => update("search", e.target.value)}
-            />
-          </Field>
-          <Field label="Trạng thái">
-            <select
-              value={params.get("state") ?? ""}
-              onChange={(e) => update("state", e.target.value)}
-            >
-              <option value="">Tất cả</option>
-              {Object.entries(resultStates).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </Card>
-      )}
       {!term && !options.isLoading && <Notice>Chọn đợt để xem kết quả.</Notice>}
-      {term && !q && <Notice>Bộ lọc không hợp lệ.</Notice>}
+      {term && !q && <Notice tone="warning">Bộ lọc không hợp lệ.</Notice>}
       {q && list.data && (
-        <>
+        <ListPanel
+          title="Danh sách kết quả"
+          description="Bấm “Chi tiết” để xem điểm thành phần và các thao tác của từng sinh viên."
+          badge={`${list.data.total} hồ sơ`}
+        >
           <FinalResultRows
             items={list.data.items}
+            selectedId={member}
             select={(v) => {
               const n = new URLSearchParams(params);
               n.set("termStudentId", v.termStudentId);
               setParams(n);
             }}
           />
-          <p>
-            {list.data.total} hồ sơ — trang {q.page}
-          </p>
-          <Button
-            disabled={q.page <= 1}
-            onClick={() => update("page", String(q.page - 1))}
-          >
-            Trước
-          </Button>
-          <Button
-            disabled={q.page * q.limit >= list.data.total}
-            onClick={() => update("page", String(q.page + 1))}
-          >
-            Sau
-          </Button>
-        </>
+          <ListPager
+            page={q.page}
+            limit={q.limit}
+            total={list.data.total}
+            noun="hồ sơ"
+            onChange={(value) => update("page", String(value))}
+          />
+        </ListPanel>
       )}
-      {member && detail.isLoading && <Notice>Đang tải chi tiết…</Notice>}
-      {message?.scope === scope && <Notice>{message.text}</Notice>}
+      {member && detail.isLoading && <Loading text="Đang tải chi tiết…" />}
+      {message?.scope === scope && (
+        <Notice tone="success">{message.text}</Notice>
+      )}
       {detail.data &&
         detail.data.termId === term &&
         detail.data.termStudentId === member && (
-          <FinalResultDetail
-            key={scope + detail.data.revision}
-            value={detail.data}
-            pending={mutation.isPending}
-            preview={() =>
-              mutation.mutate({ action: "preview", origin: scope })
-            }
-            command={(action, body) =>
-              mutation.mutate({ action, body, origin: scope })
-            }
-          />
+          <Anchored key={member}>
+            <FinalResultDetail
+              key={scope + detail.data.revision}
+              value={detail.data}
+              pending={mutation.isPending}
+              preview={() =>
+                mutation.mutate({ action: "preview", origin: scope })
+              }
+              command={(action, body) =>
+                mutation.mutate({ action, body, origin: scope })
+              }
+            />
+          </Anchored>
         )}
-    </>
+    </DefensePage>
   );
 }

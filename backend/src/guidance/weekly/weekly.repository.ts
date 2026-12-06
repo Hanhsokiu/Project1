@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ProgressSession } from "../reviews/progress-review.repository";
 import { groupError } from "../../topic/review-groups/review-group.errors";
+import { defenseReadTransaction } from "../../defense/read-transaction";
 export class WeeklySession extends ProgressSession {
   constructor(readonly weeklyDb: Prisma.TransactionClient) {
     super(weeklyDb);
@@ -14,11 +15,17 @@ export class WeeklyRepository {
   async transaction<T>(
     work: (s: WeeklySession) => Promise<T>,
     mutation = false,
+    batched = false,
   ): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.$transaction(
-          (tx) => work(new WeeklySession(tx)),
+          (tx) =>
+            work(
+              new WeeklySession(
+                batched && !mutation ? defenseReadTransaction(tx) : tx,
+              ),
+            ),
           {
             isolationLevel: mutation ? "Serializable" : "RepeatableRead",
             maxWait: 10000,

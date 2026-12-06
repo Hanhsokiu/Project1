@@ -71,14 +71,16 @@ export class ImportController {
   @RequirePermission("student", "import")
   async confirm(
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() body: { mode?: unknown },
+    @Body() body: { mode?: unknown; inTerm?: unknown; otherTerm?: unknown },
     @CurrentUser() user: CurrentUserPayload,
   ) {
+    // inTerm/otherTerm là lựa chọn cho các dòng có cảnh báo; thiếu thì giữ hành vi mặc định.
     return ApiResponse.ok(
       await this.service.confirm(
         id,
         ImportConfirmationValidator.mode(body.mode),
         user.sub,
+        { inTerm: body.inTerm, otherTerm: body.otherTerm },
       ),
     );
   }

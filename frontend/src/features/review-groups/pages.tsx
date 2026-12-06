@@ -2,6 +2,12 @@ import { FilterBar } from "../../shared/components/filter-bar";
 import { termLabel } from "../../shared/data/term-selection";
 import { useRecordTerm } from "../../shared/hooks/use-record-term";
 import { WorkflowHeading } from './workflow-heading';
+import {
+  WorkflowEmptyView,
+  WorkflowSteps,
+  emptyReason,
+} from './workflow-ui';
+import { Notice, labels } from '../../shared/components/kit';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Link,
@@ -35,6 +41,8 @@ import {
   preferredWorkflowTerm,
   useWorkflowTerms,
 } from '../../shared/hooks/use-workflow-terms';
+import { useDebouncedValue } from '../../shared/hooks/use-debounced-value';
+import { keepPreviousInScope } from '../../shared/data/keep-previous';
 
 const errorText = (error: unknown) =>
   error
@@ -138,40 +146,49 @@ export function ReviewGroupListPage() {
     queryFn: () => api.options(termId),
     enabled: !!termId,
   });
+  const querySearch = useDebouncedValue(search);
   const list = useQuery({
-    queryKey: ['review-groups', termId, page, search, departmentId],
-    queryFn: () => api.list(termId, page, search, departmentId),
+    queryKey: ['review-groups', termId, page, querySearch, departmentId],
+    queryFn: () => api.list(termId, page, querySearch, departmentId),
     enabled: !!termId,
+    placeholderData: keepPreviousInScope('review-groups', termId),
   });
+  const filtersActive = !!(search || departmentId);
+  const clearFilters = () => {
+    setSearch('');
+    setDepartment('');
+    setPage(1);
+  };
+  // Đã có danh sách đợt nhưng ô chọn đợt chưa kịp ghi vào địa chỉ: vẫn coi là đang tải, tránh chớp khung "chưa có đợt".
+  const waitingForTerm = !termId && (terms.isLoading || !!terms.data?.length);
+  const canCreate =
+    !!options.data?.canManage &&
+    ['DRAFT', 'CLOSED_REGISTRATION', 'IN_PROGRESS'].includes(
+      options.data.term.status,
+    );
   return (
-    <>
-      <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <WorkflowHeading path="/topic/review-groups" />
-        </div>
-        {options.data?.canManage &&
-          ['DRAFT', 'CLOSED_REGISTRATION', 'IN_PROGRESS'].includes(
-            options.data.term.status,
-          ) && (
+    <div className="wf-page">
+      <WorkflowHeading
+        path="/topic/review-groups"
+        actions={
+          canCreate ? (
             <Link
               aria-label="+ Tạo nhóm"
-              className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white"
-              to={`/topic/review-groups/new?termId=${encodeURIComponent(termId)}`} title="+ Tạo nhóm"
+              className="btn btn-primary"
+              to={`/topic/review-groups/new?termId=${encodeURIComponent(termId)}`}
+              title="+ Tạo nhóm"
             >
-              <span className="flex items-center gap-2">
-                <Plus size={16} />
-                Tạo nhóm
-              </span>
+              <Plus size={16} aria-hidden="true" />
+              Tạo nhóm
             </Link>
-          )}
-      </div>
+          ) : undefined
+        }
+      />
+      <WorkflowSteps current="groups" termId={termId} />
       {params.get('saved') && (
-        <p
-          role="status"
-          className="mb-5 rounded border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
-        >
-          Đã lưu thay đổi nhóm duyệt.
-        </p>
+        <div className="mb-5">
+          <Notice tone="success">Đã lưu thay đổi nhóm duyệt.</Notice>
+        </div>
       )}
       <GroupSummary
         total={list.data?.total}
@@ -240,24 +257,38 @@ export function ReviewGroupListPage() {
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium">
-            Tên nhóm
-            <input
-              aria-label="Tìm tên nhóm"
-              className="mt-2 w-full rounded border p-2"
-              placeholder="Tìm nhóm duyệt…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
+          <input
+            aria-label="Tìm tên nhóm"
+            placeholder="Tìm nhóm duyệt theo tên…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
         </FilterBar>
         <GroupState
-          loading={terms.isLoading || (!!termId && list.isLoading)}
+          loading={
+            waitingForTerm || terms.isLoading || (!!termId && list.isLoading)
+          }
           error={errorText(terms.error || options.error || list.error)}
           empty={!termId || !list.data?.data.length}
+          emptyView={
+            <WorkflowEmptyView
+              page="groups"
+              reason={emptyReason(termId, filtersActive)}
+              termId={termId}
+              onClearFilters={clearFilters}
+              createGroup={
+                options.data?.canManage
+                  ? {
+                      allowed: canCreate,
+                      statusLabel: labels[options.data.term.status],
+                    }
+                  : undefined
+              }
+            />
+          }
         >
           <div className="rg-table-scroll">
             <table className="w-full text-left text-sm responsive-table">
@@ -359,7 +390,7 @@ export function ReviewGroupListPage() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
 export function ReviewGroupEditorPage() {
@@ -378,9 +409,10 @@ export function ReviewGroupEditorPage() {
   });
   const termId = group.data?.termId ?? params.get('termId') ?? '';
   useRecordTerm(group.data?.termId);
+  const optionSearch = useDebouncedValue(search);
   const options = useQuery({
-    queryKey: ['review-group-options', termId, page, search],
-    queryFn: () => api.options(termId, page, search),
+    queryKey: ['review-group-options', termId, page, optionSearch],
+    queryFn: () => api.options(termId, page, optionSearch),
     enabled: !!termId,
     placeholderData: keepPreviousData,
   });

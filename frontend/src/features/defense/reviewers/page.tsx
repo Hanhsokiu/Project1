@@ -10,13 +10,22 @@ import { AUTH_API } from "../../../shared/api/api-session";
 import { useApiSession } from "../../../shared/hooks/use-api-session";
 import { preferredWorkflowTerm } from "../../../shared/hooks/use-workflow-terms";
 import {
+  Actions,
+  Anchored,
   Button,
   Card,
+  DefensePage,
   Empty,
   Field,
+  FilterPanel,
+  Guide,
+  ListPager,
+  ListPanel,
+  Loading,
   Notice,
-  PageHeader,
-} from "../../../shared/components/kit";
+  TermSelect,
+  ToolbarField,
+} from "../defense-ui";
 import { eligibilityError } from "../eligibility/components";
 import { reviewerApi as api } from "./api";
 import {
@@ -30,13 +39,18 @@ import {
 type Command =
   | { action: "assign"; body: ReviewerAssign; id?: string }
   | { action: "finalize"; body: ReviewerFinalize };
+const TITLE = "Phân công giảng viên phản biện";
+const DESCRIPTION =
+  "Chọn giảng viên phản biện (GVPB) cho từng sinh viên đã có hội đồng chốt. GVHD không được phản biện sinh viên mình hướng dẫn.";
 export function ReviewerPage() {
   return AUTH_API ? (
     <ReviewerContent />
   ) : (
-    <Notice>
-      Phân công phản biện cần API và tài khoản Khoa của hệ thống nhóm.
-    </Notice>
+    <DefensePage step="reviewers" title={TITLE} description={DESCRIPTION}>
+      <Notice>
+        Phân công phản biện cần API và tài khoản Khoa của hệ thống nhóm.
+      </Notice>
+    </DefensePage>
   );
 }
 function ReviewerContent() {
@@ -147,36 +161,51 @@ function ReviewerContent() {
   const current = w?.students.find((c) => c.id === member),
     pending = mutation.isPending || preview.isPending;
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Phân công giảng viên phản biện"
-        description="Dùng danh sách UC18 và hội đồng UC19 đã chốt, còn hiệu lực; GVHD không phản biện sinh viên mình."
-      />
-      {terms.isLoading && <Notice>Đang tải đợt…</Notice>}
-      {terms.error && <Notice>{eligibilityError(terms.error)}</Notice>}
-      <Card>
-        <Field label="Đợt đồ án">
-          <select
-            value={termId}
-            disabled={pending}
-            onChange={(e) => update("termId", e.target.value)}
-          >
-            <option value="">Chọn đợt</option>
-            {terms.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Tìm sinh viên / đề tài / hội đồng">
+    <DefensePage
+      step="reviewers"
+      title={TITLE}
+      description={DESCRIPTION}
+      termId={termId}
+    >
+      <Guide>
+        <ol>
+          <li>Chọn đợt đồ án để hiện danh sách sinh viên.</li>
+          <li>
+            Bấm “Xem hồ sơ” ở một sinh viên, tích chọn giảng viên phản biện, ghi
+            lý do rồi “Lưu dự thảo phản biện”.
+          </li>
+          <li>
+            Hoặc tick nhiều sinh viên ở đầu dòng và bấm “Đề xuất phân phản biện”
+            để hệ thống gợi ý cho cả nhóm.
+          </li>
+          <li>
+            Khi đã đúng, bấm “Chốt phân công phản biện” (từng sinh viên) hoặc
+            “Chốt nhóm phản biện đã chọn”.
+          </li>
+        </ol>
+      </Guide>
+      {terms.isLoading && <Loading text="Đang tải đợt…" />}
+      {terms.error && (
+        <Notice tone="danger">{eligibilityError(terms.error)}</Notice>
+      )}
+      <FilterPanel
+        description="Chọn đợt rồi lọc theo sinh viên, đề tài, hội đồng hoặc trạng thái phản biện."
+        badge={w ? `${filtered.length} hồ sơ` : undefined}
+      >
+        <TermSelect
+          value={termId}
+          terms={terms.data}
+          disabled={pending}
+          onChange={(value) => update("termId", value)}
+        />
+        <ToolbarField label="Tìm sinh viên / đề tài / hội đồng" grow>
           <input
             value={search}
             maxLength={200}
             onChange={(e) => update("search", e.target.value)}
           />
-        </Field>
-        <Field label="Trạng thái phản biện">
+        </ToolbarField>
+        <ToolbarField label="Trạng thái phản biện">
           <select
             value={state}
             onChange={(e) => update("state", e.target.value)}
@@ -190,7 +219,7 @@ function ReviewerContent() {
               ),
             )}
           </select>
-        </Field>
+        </ToolbarField>
         <Button
           variant="secondary"
           disabled={pending}
@@ -201,21 +230,30 @@ function ReviewerContent() {
         >
           Tải lại dữ liệu
         </Button>
-      </Card>
+      </FilterPanel>
       {query.isLoading && termId && (
-        <Notice>Đang tải hồ sơ và phân công phản biện…</Notice>
+        <Loading text="Đang tải hồ sơ và phân công phản biện…" />
       )}
-      {query.error && <Notice>{eligibilityError(query.error)}</Notice>}
-      {mutation.error && <Notice>{eligibilityError(mutation.error)}</Notice>}
-      {preview.error && <Notice>{eligibilityError(preview.error)}</Notice>}
+      {query.error && (
+        <Notice tone="danger">{eligibilityError(query.error)}</Notice>
+      )}
+      {mutation.error && (
+        <Notice tone="danger">{eligibilityError(mutation.error)}</Notice>
+      )}
+      {preview.error && (
+        <Notice tone="danger">{eligibilityError(preview.error)}</Notice>
+      )}
       {mutation.isPending && <Notice>Đang lưu phân công…</Notice>}
-      {message && <Notice>{message}</Notice>}
+      {message && <Notice tone="success">{message}</Notice>}
       {!termId && <Empty title="Chọn đợt để xem phân công phản biện" />}
       {w && (
         <>
           <ReviewerReasons values={w.blockers} />
           {w.policy && (
-            <Card title={`Chính sách phản biện ${w.policy.version}`}>
+            <Card
+              title={`Chính sách phản biện ${w.policy.version}`}
+              description="Các giới hạn đã được duyệt; hệ thống tự kiểm tra khi bạn lưu hoặc chốt."
+            >
               <p>{w.policy.reference}</p>
               <p>
                 {w.policy.reviewersPerStudent} GVPB/đồ án · Tối đa phản biện/GV:{" "}
@@ -246,11 +284,16 @@ function ReviewerContent() {
               </p>
             </Card>
           )}
-          <Card title="Danh sách hồ sơ">
+          <ListPanel
+            title="Danh sách hồ sơ"
+            description="Tick ô đầu dòng để chọn nhiều hồ sơ, hoặc bấm “Xem hồ sơ” để phân công từng sinh viên."
+            badge={`${filtered.length} hồ sơ`}
+          >
             <ReviewerRows
               workspace={w}
               items={filtered.slice((page - 1) * 20, page * 20)}
               selected={selected}
+              selectedId={member}
               pending={pending}
               choose={(id) =>
                 setSelected((s) =>
@@ -259,40 +302,38 @@ function ReviewerContent() {
               }
               select={(id) => update("termStudentId", id)}
             />
-            <p>
-              {filtered.length} hồ sơ · Trang {page}
-            </p>
-            <Button
-              variant="secondary"
-              disabled={page <= 1}
-              onClick={() => update("page", String(page - 1))}
-            >
-              Trước
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={page * 20 >= filtered.length}
-              onClick={() => update("page", String(page + 1))}
-            >
-              Sau
-            </Button>
-          </Card>
+            <ListPager
+              page={page}
+              limit={20}
+              total={filtered.length}
+              noun="hồ sơ"
+              onChange={(value) => update("page", String(value))}
+            />
+          </ListPanel>
           <ReviewerLoads workspace={w} />
-          <Card title="Đề xuất và chốt nhóm được chọn">
+          <Card
+            title="Đề xuất và chốt nhóm được chọn"
+            description="Dùng khi muốn xử lý nhiều sinh viên cùng lúc."
+          >
             <p>
               {selected.length} hồ sơ được chọn. Không chọn hồ sơ: đề xuất cho
               danh sách hợp lệ chưa phân.
             </p>
-            <Button
-              variant="secondary"
-              disabled={
-                pending || !w.permissions.assign || !w.schemaReady || !w.policy
-              }
-              onClick={() => preview.mutate()}
-            >
-              Đề xuất phân phản biện
-            </Button>
-            {preview.isPending && <Notice>Đang tìm phương án…</Notice>}
+            <Actions>
+              <Button
+                variant="secondary"
+                disabled={
+                  pending ||
+                  !w.permissions.assign ||
+                  !w.schemaReady ||
+                  !w.policy
+                }
+                onClick={() => preview.mutate()}
+              >
+                Đề xuất phân phản biện
+              </Button>
+            </Actions>
+            {preview.isPending && <Loading text="Đang tìm phương án…" />}
             <Field label="Lý do chốt nhóm">
               <textarea
                 maxLength={4000}
@@ -301,32 +342,34 @@ function ReviewerContent() {
                 onChange={(e) => setBatchReason(e.target.value)}
               />
             </Field>
-            <Button
-              disabled={
-                pending ||
-                !selected.length ||
-                !batchReason.trim() ||
-                selected.some((id) => {
-                  const c = w.students.find((c) => c.id === id);
-                  return !c?.binding || !!c.blockers.finalize.length;
-                })
-              }
-              onClick={() =>
-                mutation.mutate({
-                  action: "finalize",
-                  body: {
-                    termId,
-                    rosterHash: w.rosterHash,
-                    reason: batchReason,
-                    members: selected.map(
-                      (id) => w.students.find((c) => c.id === id)!.binding!,
-                    ),
-                  },
-                })
-              }
-            >
-              Chốt nhóm phản biện đã chọn
-            </Button>
+            <Actions>
+              <Button
+                disabled={
+                  pending ||
+                  !selected.length ||
+                  !batchReason.trim() ||
+                  selected.some((id) => {
+                    const c = w.students.find((c) => c.id === id);
+                    return !c?.binding || !!c.blockers.finalize.length;
+                  })
+                }
+                onClick={() =>
+                  mutation.mutate({
+                    action: "finalize",
+                    body: {
+                      termId,
+                      rosterHash: w.rosterHash,
+                      reason: batchReason,
+                      members: selected.map(
+                        (id) => w.students.find((c) => c.id === id)!.binding!,
+                      ),
+                    },
+                  })
+                }
+              >
+                Chốt nhóm phản biện đã chọn
+              </Button>
+            </Actions>
           </Card>
           {proposal && (
             <ReviewerPreview
@@ -357,26 +400,30 @@ function ReviewerContent() {
             />
           )}
           {current && (
-            <ReviewerEditor
-              key={`${user?.id}:${termId}:${current.id}:${current.revision}:${current.evidenceHash}`}
-              workspace={w}
-              student={current}
-              pending={pending}
-              save={(body) =>
-                mutation.mutate({
-                  action: "assign",
-                  id: current.revision ? current.id : undefined,
-                  body,
-                })
-              }
-              finalize={(body) => mutation.mutate({ action: "finalize", body })}
-            />
+            <Anchored key={current.id}>
+              <ReviewerEditor
+                key={`${user?.id}:${termId}:${current.id}:${current.revision}:${current.evidenceHash}`}
+                workspace={w}
+                student={current}
+                pending={pending}
+                save={(body) =>
+                  mutation.mutate({
+                    action: "assign",
+                    id: current.revision ? current.id : undefined,
+                    body,
+                  })
+                }
+                finalize={(body) =>
+                  mutation.mutate({ action: "finalize", body })
+                }
+              />
+            </Anchored>
           )}
           {member && !current && (
             <Empty title="Không tìm thấy hồ sơ trong phạm vi hiện tại" />
           )}
         </>
       )}
-    </div>
+    </DefensePage>
   );
 }

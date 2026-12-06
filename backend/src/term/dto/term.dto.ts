@@ -75,11 +75,13 @@ export const termPatchSchema = termCreateSchema.partial().extend({
 export type TermCreateDto = z.infer<typeof termCreateSchema>;
 export type TermPatchDto = z.infer<typeof termPatchSchema>;
 
+// Lists are capped at 500 rows per page: enough for the web app to read a
+// whole catalog in a few requests, while still rejecting unbounded reads.
 export const termQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
-    pageSize: z.coerce.number().int().min(1).max(100).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
+    pageSize: z.coerce.number().int().min(1).max(500).optional(),
+    limit: z.coerce.number().int().min(1).max(500).optional(),
     search: z.string().trim().max(150).optional(),
     status: z.enum(termStatuses).optional(),
     trainingSystemId: id.optional(),
